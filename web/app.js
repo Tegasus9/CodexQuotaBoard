@@ -7,6 +7,13 @@ const labels = zh ? {
   online: '本地服务已连接', offline: '本地服务已断开', connecting: '正在连接',
   count: n => n + ' 个账号', checked: time => '上次刷新 ' + time,
   defaultName: '默认账号', unknown: '未提供',
+  add: '添加账号', alias: '账号别名', signIn: '前往登录', cancel: '取消',
+  help: '为新账号起个名字，然后在打开的 ChatGPT 页面中选择要添加的账号。',
+  pending: '等待登录…', waitingLogin: '请在浏览器完成登录，成功后面板会自动刷新。',
+  invalidName: '请使用 1–32 个字母、汉字、数字、短横线或下划线，避开 Windows 保留名。',
+  duplicate: '这个别名已被占用，请换一个。', busy: '已有登录正在进行，请完成后再试。',
+  loginTimeout: '登录超时，请重试。', loginFailed: '添加失败，请检查命令行窗口的提示后重试。',
+  reset: time => '距重置 ' + time, day: n => n + ' 天 ', due: '已到重置时间，请刷新', noReset: '暂无重置时间',
   missingCLI: '未找到 Codex CLI。请安装后重新打开 EasyCodexMonitor。',
   profiles: '无法读取其他账号的目录，请检查本机文件夹权限。',
   login: cmd => '请在命令行窗口输入 ' + cmd + '，登录后刷新。',
@@ -22,6 +29,13 @@ const labels = zh ? {
   online: 'Local server connected', offline: 'Local server offline', connecting: 'Connecting',
   count: n => n + (n === 1 ? ' account' : ' accounts'), checked: time => 'Updated ' + time,
   defaultName: 'Default account', unknown: 'Unavailable',
+  add: 'Add account', alias: 'Account name', signIn: 'Sign in', cancel: 'Cancel',
+  help: 'Name this account, then select the account to add on the ChatGPT sign-in page.',
+  pending: 'Signing in…', waitingLogin: 'Finish signing in through your browser. The dashboard will refresh automatically.',
+  invalidName: 'Use 1–32 letters, digits, hyphens or underscores. Avoid Windows reserved names.',
+  duplicate: 'That name is taken. Choose another.', busy: 'Finish the current sign-in first.',
+  loginTimeout: 'Sign-in timed out. Try again.', loginFailed: 'Could not add account. Check the console and try again.',
+  reset: time => 'Resets in ' + time, day: n => n + 'd ', due: 'Reset due. Refresh to check.', noReset: 'Reset time unavailable',
   missingCLI: 'Codex CLI was not found. Install it and reopen EasyCodexMonitor.',
   profiles: 'Could not read other profiles. Check the local folder permissions.',
   login: cmd => 'Type ' + cmd + ' in the console, sign in, then refresh.',
@@ -60,7 +74,24 @@ function identity(account, index) {
   return cell;
 }
 
-function quota(key, value) {
+function tick() {
+  const now = Math.floor(Date.now() / 1000);
+  for (const timer of document.querySelectorAll('time[data-reset]')) {
+    const left = Number(timer.dataset.reset) - now;
+    if (left <= 0) {
+      timer.textContent = labels.due;
+      timer.classList.add('due');
+      timer.removeAttribute('data-reset');
+      continue;
+    }
+    const days = Math.floor(left / 86400);
+    const clock = [Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60]
+      .map(part => String(part).padStart(2, '0')).join(':');
+    timer.textContent = labels.reset((days ? labels.day(days) : '') + clock);
+  }
+}
+
+function quota(key, value, resetsAt) {
   const cell = element('td', key);
   cell.append(element('span', 'mobile-label', labels[key]));
   if (!Number.isFinite(value)) {
@@ -78,7 +109,16 @@ function quota(key, value) {
   number.append(element('span', 'unit', '%'));
   if (value <= 10) meter.classList.add('low');
   meter.append(track, number);
-  cell.append(meter);
+  const detail = element('div', 'detail');
+  const resetDate = new Date(resetsAt * 1000);
+  const timer = element('time', 'timer', labels.noReset);
+  if (resetsAt > 0 && Number.isFinite(resetDate.getTime())) {
+    timer.dataset.reset = resetsAt;
+    timer.dateTime = resetDate.toISOString();
+    timer.title = resetDate.toLocaleString();
+  }
+  detail.append(meter, timer);
+  cell.append(detail);
   return cell;
 }
 
@@ -92,7 +132,8 @@ function row(account, index) {
     cell.colSpan = 2;
     tr.append(cell);
   } else {
-    tr.append(quota('fiveHour', account.fiveHour), quota('weekly', account.weekly));
+    tr.append(quota('fiveHour', account.fiveHour, account.fiveHourResetsAt),
+      quota('weekly', account.weekly, account.weeklyResetsAt));
   }
   return tr;
 }
@@ -110,9 +151,13 @@ function connection(state) {
 const button = byId('refresh');
 const results = byId('results');
 const rows = byId('rows');
+let refreshQueued = false;
 
 async function refresh() {
-  if (button.disabled) return;
+  if (button.disabled) {
+    refreshQueued = true;
+    return;
+  }
   button.disabled = true;
   results.setAttribute('aria-busy', 'true');
   byId('action').textContent = labels.refreshing;
@@ -127,6 +172,7 @@ async function refresh() {
     const data = await response.json();
     const accounts = data.accounts || [];
     rows.replaceChildren(...accounts.map(row));
+    tick();
     connection('online');
     notify(labels[data.error]);
     byId('count').textContent = accounts.length ? labels.count(accounts.length) : '';
@@ -143,10 +189,87 @@ async function refresh() {
     results.setAttribute('aria-busy', 'false');
     button.disabled = false;
     byId('action').textContent = labels.refresh;
+    if (refreshQueued) {
+      refreshQueued = false;
+      refresh();
+    }
   }
 }
 
+const dialog = byId('accountDialog');
+const alias = byId('alias');
+const signIn = byId('signIn');
+const statusText = byId('loginStatus');
+let loginRequest;
+
+byId('addLabel').textContent = byId('addTitle').textContent = labels.add;
+byId('aliasLabel').textContent = labels.alias;
+byId('loginHelp').textContent = labels.help;
+byId('cancelLogin').textContent = labels.cancel;
+signIn.textContent = labels.signIn;
+
+byId('add').addEventListener('click', () => {
+  const names = new Set(Array.from(rows.querySelectorAll('.name'), node => node.textContent.toLowerCase()));
+  const prefix = zh ? '账号' : 'Account';
+  let next = names.size + 1;
+  while (names.has(prefix.toLowerCase() + next)) next++;
+  alias.value = prefix + next;
+  statusText.textContent = '';
+  dialog.showModal();
+  alias.select();
+});
+
+function cancelLogin() {
+  loginRequest?.abort();
+  dialog.close();
+}
+byId('cancelLogin').addEventListener('click', cancelLogin);
+dialog.addEventListener('cancel', cancelLogin);
+
+byId('addForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (loginRequest) return;
+  const name = alias.value.trim();
+  if (!/^[\p{L}\p{Nd}_-]{1,32}$/u.test(name)) {
+    statusText.className = 'error';
+    statusText.textContent = labels.invalidName;
+    alias.focus();
+    return;
+  }
+  loginRequest = new AbortController();
+  signIn.disabled = alias.disabled = true;
+  signIn.textContent = labels.pending;
+  statusText.className = '';
+  statusText.textContent = labels.waitingLogin;
+  try {
+    const response = await fetch('/api/accounts', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }), signal: loginRequest.signal
+    });
+    if (!response.ok) {
+      const reason = (await response.text()).trim();
+      statusText.className = 'error';
+      statusText.textContent = labels[reason] || labels.loginFailed;
+      return;
+    }
+    dialog.close();
+    refresh();
+  } catch (error) {
+    if (error.name !== 'AbortError') {
+      statusText.className = 'error';
+      statusText.textContent = labels.disconnected;
+    }
+  } finally {
+    loginRequest = null;
+    signIn.disabled = alias.disabled = false;
+    signIn.textContent = labels.signIn;
+    if (dialog.open) alias.focus();
+  }
+});
+
 button.addEventListener('click', refresh);
+setInterval(tick, 1000);
+document.addEventListener('visibilitychange', tick);
 refresh();
 
 // A static contour pattern drawn once at the current screen resolution.

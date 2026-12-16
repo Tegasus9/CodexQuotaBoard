@@ -1,6 +1,6 @@
 package main
 
-//go:generate go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --icon web/mark.png --product-name EasyCodexMonitor --file-version 1.0.0 --product-version 1.0.0
+//go:generate go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --icon web/mark.png --product-name EasyCodexMonitor --file-version 1.1.0 --product-version 1.1.0
 
 import (
 	"bufio"
@@ -42,8 +42,9 @@ func run(noBrowser bool) error {
 	url := "http://" + host + "/"
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
+	logins := &loginManager{root: root}
 	server := &http.Server{
-		Handler:           dashboard(host, func() snapshot { return collect(ctx, root) }),
+		Handler:           dashboard(host, func() snapshot { return collect(ctx, root) }, logins.add),
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       time.Minute,
 	}
@@ -60,7 +61,7 @@ func run(noBrowser bool) error {
 			}
 		}()
 	}
-	go console(ctx, root)
+	go console(ctx, logins)
 	if err := server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}

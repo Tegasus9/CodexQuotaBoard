@@ -4,7 +4,7 @@
 
 ## 提交改进
 
-欢迎用中文或英文提交问题和拉取请求。项目聚焦于在一个页面比较多个账号的 5 小时和每周剩余额度。设计界面改动时，请保留「全部刷新」这个唯一操作。
+欢迎用中文或英文提交问题和拉取请求。项目聚焦于在一个页面比较多个账号的 5 小时和每周剩余额度与重置时间。修改界面后，请验证「添加账号」和「全部刷新」两个操作。
 
 - **报告问题**时请附上版本、操作步骤和实际结果。涉及账号时，用示例别名和虚构数据替代真实信息。
 - **修改程序**时，先运行下方检查，再手动确认双击启动、浏览器打开和全部刷新。改动额度解析时，请覆盖只返回周额度和真实余额为零这两种情况。
@@ -12,7 +12,7 @@
 
 ## Propose a change
 
-Issues and pull requests are welcome in English or Chinese. The dashboard compares five-hour and weekly balances across accounts. Keep **Refresh all** as its single action.
+Issues and pull requests are welcome in English or Chinese. The dashboard compares five-hour and weekly balances and reset times across accounts. Check both **Add account** and **Refresh all** after UI changes.
 
 - **Bug reports** should include versions, steps and the observed result. Use sample names and fictional account data.
 - **Code changes** should pass the checks below. Verify that double-clicking the EXE opens the browser and that Refresh all updates the dashboard. When changing the parser, cover weekly-only responses and a genuine zero balance.

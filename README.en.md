@@ -16,11 +16,13 @@
   <a href="README.md">简体中文</a>
 </p>
 
-Double-click `EasyCodexMonitor.exe` to see the **five-hour** and **weekly** quotas left on each Codex account in your default browser. The dashboard checks once when it opens. Click **Refresh all** for a fresh reading across accounts.
+Double-click `EasyCodexMonitor.exe` to see the **five-hour and weekly quotas** left on each Codex account and **when each window resets**. Click **Add account** to sign in to another account or **Refresh all** to update every balance.
 
 ![Four sample accounts with five-hour and weekly balances. Work has 7% left in the five-hour window.](docs/dashboard-en.png)
 
 Both columns show **percent remaining**. The sample dashboard highlights balances of 10% or less in red. `0%` means the allowance is exhausted. A dash (`—`) means Codex didn't report that window.
+
+The countdown under each bar updates every second. Hover over it for the exact reset date and time in your local time zone. At zero, click **Refresh all** to check the new balance. “Reset time unavailable” means Codex didn't provide a timestamp.
 
 ## Quick start
 
@@ -32,13 +34,14 @@ You'll need Windows x64 and [Codex CLI](https://developers.openai.com/codex/cli/
 
 ## Add another account
 
-Enter the following command in the EasyCodexMonitor console and select another ChatGPT account in the browser. Once you're signed in, return to the dashboard and click **Refresh all**.
+1. Click **Add account** on the dashboard. Keep the suggested name (such as `Account2`) or choose a name like `Work`.
+2. Click **Sign in** and select the account you want to add on the ChatGPT page.
+3. The dashboard refreshes automatically after sign-in. Repeat for each remaining account. Saved accounts load on the next launch.
 
-```text
-login Work
-```
+Choose a distinct name for each account. Use 1–32 letters, digits, hyphens or underscores. Avoid Windows reserved names. The dashboard follows your browser language and supports English and Chinese.
 
-`Work` is a name you choose. To add another account, try `login Personal`. The monitor loads your saved accounts the next time it starts.
+<details>
+<summary><strong>Sign in or add an account from the console</strong></summary>
 
 | Task | Console command |
 | --- | --- |
@@ -46,7 +49,9 @@ login Work
 | Add an account | `login NewName` |
 | Sign back in to a saved account | `login ExistingName` |
 
-Names can contain 1–32 letters, digits, hyphens or underscores. Avoid Windows reserved names. The dashboard follows your browser language and supports English and Chinese.
+Type the command in the EasyCodexMonitor console. After signing in, click **Refresh all**.
+
+</details>
 
 ## Local data and sign-in
 

@@ -13,7 +13,7 @@ func TestAccountRead(t *testing.T) {
 	responses := `{"id":1,"result":{}}
 {"method":"account/updated","params":{}}
 {"id":2,"result":{"account":{"type":"chatgpt","email":"alex@example.com"}}}
-{"id":3,"result":{"rateLimits":{"primary":{"windowDurationMins":300,"usedPercent":3}},"rateLimitsByLimitId":{"codex":{"primary":{"windowDurationMins":10080,"usedPercent":100},"secondary":{"windowDurationMins":300,"usedPercent":38}}}}}
+{"id":3,"result":{"rateLimits":{"primary":{"windowDurationMins":300,"usedPercent":3}},"rateLimitsByLimitId":{"codex":{"primary":{"windowDurationMins":10080,"usedPercent":100,"resetsAt":1800500000},"secondary":{"windowDurationMins":300,"usedPercent":38,"resetsAt":1800000000}}}}}
 `
 	var requests strings.Builder
 	client := appServer{&requests, bufio.NewScanner(strings.NewReader(responses))}
@@ -23,6 +23,9 @@ func TestAccountRead(t *testing.T) {
 	}
 	if b.Email != "a***@example.com" || b.FiveHour == nil || *b.FiveHour != 62 || b.Weekly == nil || *b.Weekly != 0 {
 		t.Fatalf("unexpected account result: %+v", b)
+	}
+	if b.FiveHourResetsAt != 1800000000 || b.WeeklyResetsAt != 1800500000 {
+		t.Fatalf("unexpected reset times: %+v", b)
 	}
 	decoder := json.NewDecoder(strings.NewReader(requests.String()))
 	for _, method := range []string{"initialize", "initialized", "account/read", "account/rateLimits/read"} {
@@ -52,8 +55,9 @@ func TestSingleBucketWindows(t *testing.T) {
 			if err := json.Unmarshal([]byte(tc.bucket), &r.Single); err != nil {
 				t.Fatal(err)
 			}
-			five, week := r.remaining()
-			got, err := json.Marshal([]*float64{five, week})
+			var b balance
+			r.applyTo(&b)
+			got, err := json.Marshal([]*float64{b.FiveHour, b.Weekly})
 			if err != nil || string(got) != tc.want {
 				t.Fatalf("got %s, want %s (%v)", got, tc.want, err)
 			}

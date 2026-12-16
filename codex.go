@@ -21,16 +21,19 @@ type profile struct {
 }
 
 type balance struct {
-	Name     string   `json:"name"`
-	Email    string   `json:"email,omitempty"`
-	FiveHour *float64 `json:"fiveHour"`
-	Weekly   *float64 `json:"weekly"`
-	Error    string   `json:"error,omitempty"`
+	Name             string   `json:"name"`
+	Email            string   `json:"email,omitempty"`
+	FiveHour         *float64 `json:"fiveHour"`
+	Weekly           *float64 `json:"weekly"`
+	FiveHourResetsAt int64    `json:"fiveHourResetsAt,omitempty"`
+	WeeklyResetsAt   int64    `json:"weeklyResetsAt,omitempty"`
+	Error            string   `json:"error,omitempty"`
 }
 
 type window struct {
-	Minutes int      `json:"windowDurationMins"`
-	Used    *float64 `json:"usedPercent"`
+	Minutes  int      `json:"windowDurationMins"`
+	Used     *float64 `json:"usedPercent"`
+	ResetsAt int64    `json:"resetsAt"`
 }
 
 type limits struct {
@@ -44,13 +47,13 @@ type limitResponse struct {
 	Buckets map[string]limits `json:"rateLimitsByLimitId"`
 }
 
-func (r limitResponse) remaining() (fiveHour, weekly *float64) {
+func (r limitResponse) applyTo(b *balance) {
 	bucket, ok := r.Buckets["codex"]
 	if !ok {
 		bucket = r.Single
 	}
 	if bucket.ID != "" && bucket.ID != "codex" {
-		return nil, nil
+		return
 	}
 	// A weekly-only plan may put its weekly window in the primary slot.
 	for _, w := range []*window{bucket.Primary, bucket.Secondary} {
@@ -60,12 +63,11 @@ func (r limitResponse) remaining() (fiveHour, weekly *float64) {
 		left := math.Max(0, 100-*w.Used)
 		switch w.Minutes {
 		case 5 * 60:
-			fiveHour = &left
+			b.FiveHour, b.FiveHourResetsAt = &left, w.ResetsAt
 		case 7 * 24 * 60:
-			weekly = &left
+			b.Weekly, b.WeeklyResetsAt = &left, w.ResetsAt
 		}
 	}
-	return
 }
 
 func maskEmail(email string) string {
@@ -167,7 +169,7 @@ func (s appServer) call(id int, method string, params any, result any) error {
 
 func (s appServer) read(b *balance) error {
 	params := map[string]any{"clientInfo": map[string]string{
-		"name": "easy_codex_monitor", "title": "EasyCodexMonitor", "version": "1.0.0",
+		"name": "easy_codex_monitor", "title": "EasyCodexMonitor", "version": "1.1.0",
 	}}
 	if err := s.call(1, "initialize", params, nil); err != nil {
 		return err
@@ -193,7 +195,7 @@ func (s appServer) read(b *balance) error {
 	if err := s.call(3, "account/rateLimits/read", nil, &result); err != nil {
 		return err
 	}
-	b.FiveHour, b.Weekly = result.remaining()
+	result.applyTo(b)
 	if b.FiveHour == nil && b.Weekly == nil {
 		b.Error = "unavailable"
 	}

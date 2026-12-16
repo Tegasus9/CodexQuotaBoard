@@ -1,8 +1,10 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -13,7 +15,7 @@ func TestDashboardRefresh(t *testing.T) {
 	handler := dashboard(host, func() snapshot {
 		calls++
 		return snapshot{Accounts: []balance{{Name: "Work"}}}
-	})
+	}, nil)
 	for _, tc := range []struct {
 		method, base, origin string
 		want                 int
@@ -38,5 +40,39 @@ func TestDashboardRefresh(t *testing.T) {
 	}
 	if calls != 2 {
 		t.Fatalf("got %d queries, want one per same-origin click", calls)
+	}
+}
+
+func TestAddAccount(t *testing.T) {
+	const origin = "http://127.0.0.1:12345"
+	var added []string
+	handler := dashboard("127.0.0.1:12345", nil, func(ctx context.Context, name string) error {
+		added = append(added, name)
+		if name == "Work" {
+			return errDuplicate
+		}
+		return nil
+	})
+	for _, tc := range []struct {
+		origin, body string
+		want         int
+	}{
+		{"https://example.com", `{"name":"Work"}`, 403},
+		{"", `{"name":"Work"}`, 403},
+		{origin, `{}`, 400},
+		{origin, `{"name":"../Other"}`, 400},
+		{origin, `{"name":"Work"}`, 409},
+		{origin, `{"name":"账号2"}`, 201},
+	} {
+		req := httptest.NewRequest("POST", origin+"/api/accounts", strings.NewReader(tc.body))
+		req.Header.Set("Origin", tc.origin)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		if w.Code != tc.want {
+			t.Errorf("%s from %q: got %d, want %d", tc.body, tc.origin, w.Code, tc.want)
+		}
+	}
+	if strings.Join(added, ",") != "Work,账号2" {
+		t.Fatalf("unexpected login attempts: %v", added)
 	}
 }

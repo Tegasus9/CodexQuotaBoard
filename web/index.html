@@ -21,10 +21,15 @@
         <h1 id="title"></h1>
         <div class="meta" role="status"><span id="count"></span><span id="checked"></span></div>
       </div>
-      <button id="refresh" type="button">
-        <i class="refresh-icon" aria-hidden="true"></i>
-        <span id="action"></span>
-      </button>
+      <div class="actions">
+        <button id="add" type="button" aria-haspopup="dialog">
+          <span class="plus" aria-hidden="true">+</span><span id="addLabel"></span>
+        </button>
+        <button id="refresh" type="button">
+          <i class="refresh-icon" aria-hidden="true"></i>
+          <span id="action"></span>
+        </button>
+      </div>
     </div>
     <p id="notice" role="alert" hidden></p>
     <section id="results" aria-labelledby="title" aria-busy="true">
@@ -41,4 +46,17 @@
       <div id="loading" aria-hidden="true"><i></i><i></i><i></i></div>
     </section>
   </main>
+  <dialog id="accountDialog" aria-labelledby="addTitle">
+    <form id="addForm">
+      <h2 id="addTitle"></h2>
+      <label id="aliasLabel" for="alias"></label>
+      <input id="alias" name="name" required autocomplete="off" autofocus aria-describedby="loginHelp">
+      <p id="loginHelp"></p>
+      <p id="loginStatus" role="status"></p>
+      <div class="actions">
+        <button id="cancelLogin" type="button"></button>
+        <button id="signIn" type="submit"></button>
+      </div>
+    </form>
+  </dialog>
 </body>

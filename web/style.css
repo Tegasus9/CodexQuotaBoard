@@ -108,6 +108,44 @@ button:hover:enabled { background: #edf1ff; transform: translateY(-1px); }
 button:active:enabled { transform: translateY(1px); }
 button:focus-visible { outline: 3px solid #8dcaff; outline-offset: 4px; }
 button:disabled { color: #58688b; cursor: wait; }
+.actions { display: flex; gap: 12px; }
+#add {
+  color: white;
+  background: #162754c9;
+  border: 1px solid #ffffff75;
+  padding: 0 15px;
+}
+#add:hover { background: #334c8a; }
+.plus { font-size: 23px; font-weight: 400; line-height: 1; margin-bottom: 3px; }
+dialog {
+  width: min(420px, 100% - 32px);
+  border: none;
+  padding: 28px;
+  color: inherit;
+  border-radius: 19px;
+  box-shadow: 0 18px 90px #09153640;
+}
+dialog::backdrop { background: #09153685; backdrop-filter: blur(4px); }
+dialog h2 { margin: 0 0 22px; font-size: 23px; }
+dialog label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+dialog input {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #bac4da;
+  border-radius: 9px;
+  font: inherit;
+  color: inherit;
+}
+dialog input:focus { outline: 3px solid #5665ec24; border-color: var(--blue); }
+dialog p { font-size: 14px; line-height: 1.6; margin-top: 12px; color: #51607a; }
+#loginStatus { color: #4252be; }
+#loginStatus.error { color: #ae3830; }
+dialog .actions { margin-top: 24px; justify-content: flex-end; }
+dialog button { min-width: 0; padding: 0 18px; }
+#cancelLogin { min-width: 0; background: #f0f3fa; box-shadow: none; }
+#signIn { min-width: 106px; background: var(--blue); color: white; }
+#signIn:hover:enabled { background: #4051d7; }
+#signIn:disabled { background: #7680be; }
 .refresh-icon {
   position: relative;
   width: 16px;
@@ -217,6 +255,14 @@ tbody tr:hover { background: #fafbff; }
 .fiveHour { --bar: var(--blue); }
 .weekly { --bar: var(--teal); }
 .meter { gap: 14px; }
+.timer {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #61708d;
+}
+.timer.due { color: #9b521e; }
 .meter.low { --bar: #e36c5c; color: #c34b41; }
 .track {
   flex: 1;
@@ -271,25 +317,36 @@ tbody tr:hover { background: #fafbff; }
   td + td { margin-top: 9px; }
   .mobile-label { display: block; flex: 0 0 110px; font-size: 13px; color: #55647e; }
   :lang(zh) .mobile-label { flex-basis: 74px; }
-  .meter { flex: 1; }
+  .detail { flex: 1; min-width: 0; }
+  .timer { font-size: 12px; }
+  .mobile-label { align-self: flex-start; line-height: 25px; }
+  .toolbar .actions { gap: 8px; }
+  #add { padding: 0 10px; }
   .track { height: 10px; mask-image: repeating-linear-gradient(to right, black 0 calc(5% - 2px), transparent calc(5% - 2px) 5%); }
   .number { font-size: 19px; min-width: 46px; }
   .issue { line-height: 1.65; }
 }
 
+@media (max-width: 560px) {
+  .toolbar { align-items: stretch; flex-direction: column; gap: 16px; padding: 22px 0; }
+  .toolbar button { flex: 1; }
+  .sky { height: 290px; }
+  dialog { padding: 22px; }
+}
+
 @media (max-width: 480px) {
   :root { --gutter: 16px; }
   .connection { font-size: 0; gap: 0; margin-right: 4px; }
-  .toolbar { gap: 8px; }
   :lang(en) h1 { font-size: 22px; }
   .meta { font-size: 11px; }
   tbody tr { padding: 20px 17px; }
 }
 
 @media (max-width: 365px) {
-  .meta { display: block; }
-  #count { display: none; }
   .mobile-label { flex-basis: 95px; font-size: 12px; }
+  .timer { font-size: 11px; }
+  #add { font-size: 13px; padding: 0 6px; }
+  .actions button { padding-inline: 10px; }
   .meter { gap: 4px; }
 }
 
