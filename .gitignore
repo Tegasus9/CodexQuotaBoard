@@ -1,0 +1,5 @@
+/dist/
+/EasyCodexMonitor.exe
+/rsrc_windows_*.syso
+*.test.exe
+/coverage.out

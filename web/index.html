@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>EasyCodexMonitor</title>
+  <link rel="icon" href="/web/mark.png">
+  <link rel="stylesheet" href="/web/style.css">
+  <script src="/web/app.js" defer></script>
+</head>
+<body>
+  <div class="sky" aria-hidden="true"><canvas id="waves"></canvas></div>
+  <header>
+    <div class="brand"><img src="/web/mark.png" width="36" height="36" alt="">EasyCodexMonitor</div>
+    <span id="connection" class="connection" role="status"></span>
+  </header>
+  <main>
+    <div class="toolbar">
+      <div>
+        <h1 id="title"></h1>
+        <div class="meta" role="status"><span id="count"></span><span id="checked"></span></div>
+      </div>
+      <button id="refresh" type="button">
+        <i class="refresh-icon" aria-hidden="true"></i>
+        <span id="action"></span>
+      </button>
+    </div>
+    <p id="notice" role="alert" hidden></p>
+    <section id="results" aria-labelledby="title" aria-busy="true">
+      <table>
+        <thead>
+          <tr>
+            <th id="account" scope="col"></th>
+            <th scope="col"><i class="clock" aria-hidden="true"></i><span id="fiveHour"></span></th>
+            <th scope="col"><i class="calendar" aria-hidden="true"></i><span id="weekly"></span></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="loading" aria-hidden="true"><i></i><i></i><i></i></div>
+    </section>
+  </main>
+</body>
