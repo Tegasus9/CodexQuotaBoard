@@ -16,6 +16,7 @@ var assets embed.FS
 
 type snapshot struct {
 	Accounts  []balance `json:"accounts"`
+	Hidden    []string  `json:"hidden,omitempty"`
 	CheckedAt time.Time `json:"checkedAt"`
 	Error     string    `json:"error,omitempty"`
 }
@@ -25,8 +26,8 @@ func collect(ctx context.Context, root string) snapshot {
 	if cli == "" {
 		return snapshot{Error: "missingCLI"}
 	}
-	accounts, err := profiles(root)
-	result := snapshot{Accounts: make([]balance, len(accounts))}
+	accounts, hidden, err := profiles(root)
+	result := snapshot{Accounts: make([]balance, len(accounts)), Hidden: hidden}
 	if err != nil {
 		result.Error = "profiles"
 	}
@@ -43,7 +44,7 @@ func collect(ctx context.Context, root string) snapshot {
 		}()
 	}
 	wg.Wait()
-	if len(result.Accounts) > 1 && result.Accounts[0].Error == "login" && result.Accounts[0].Email == "" {
+	if len(result.Accounts) > 1 && result.Accounts[0].Name == "" && result.Accounts[0].Error == "login" && result.Accounts[0].Email == "" {
 		result.Accounts = result.Accounts[1:]
 	}
 	result.CheckedAt = time.Now()
@@ -56,14 +57,43 @@ type refresh struct {
 }
 
 // Concurrent tabs share an in-flight read. The next click always queries Codex.
-func dashboard(host string, load func() snapshot, add func(context.Context, string) error) http.Handler {
+func dashboard(host string, load func() snapshot, add func(context.Context, string) error, setMonitored func(string, bool) error) http.Handler {
 	var mu sync.Mutex
 	var active *refresh
+	invalidate := func() {
+		// An in-flight refresh may still be reading the previous account list.
+		mu.Lock()
+		active = nil
+		mu.Unlock()
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFileFS(w, r, assets, "web/index.html")
 	})
 	mux.Handle("GET /web/", http.FileServerFS(assets))
+	mux.HandleFunc("POST /api/monitoring", func(w http.ResponseWriter, r *http.Request) {
+		// Only an explicit empty name selects the default account.
+		var request struct {
+			Name    *string
+			Enabled *bool
+		}
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1024))
+		if err != nil || json.Unmarshal(body, &request) != nil || request.Name == nil || request.Enabled == nil ||
+			(*request.Name != "" && !validName(*request.Name)) {
+			http.Error(w, "invalidName", http.StatusBadRequest)
+			return
+		}
+		err = setMonitored(*request.Name, *request.Enabled)
+		switch {
+		case errors.Is(err, errLoginBusy):
+			http.Error(w, "busy", http.StatusConflict)
+		case err != nil:
+			http.Error(w, "monitorFailed", http.StatusInternalServerError)
+		default:
+			invalidate()
+			w.WriteHeader(http.StatusNoContent)
+		}
+	})
 	mux.HandleFunc("POST /api/accounts", func(w http.ResponseWriter, r *http.Request) {
 		var request struct{ Name string }
 		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1024))
@@ -76,10 +106,7 @@ func dashboard(host string, load func() snapshot, add func(context.Context, stri
 		err = add(ctx, request.Name)
 		switch {
 		case err == nil:
-			// A refresh started before login may still have the old account list.
-			mu.Lock()
-			active = nil
-			mu.Unlock()
+			invalidate()
 			w.WriteHeader(http.StatusCreated)
 		case errors.Is(ctx.Err(), context.DeadlineExceeded):
 			http.Error(w, "loginTimeout", http.StatusGatewayTimeout)

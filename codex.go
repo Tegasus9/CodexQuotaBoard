@@ -75,7 +75,8 @@ func maskEmail(email string) string {
 	if !ok || local == "" || domain == "" {
 		return ""
 	}
-	return string([]rune(local)[0]) + "***@" + domain
+	prefix := []rune(local)
+	return string(prefix[:min(4, len(prefix))]) + "***@" + domain
 }
 
 // Codex owns the credentials. Only the child process gets the selected home.
@@ -169,7 +170,7 @@ func (s appServer) call(id int, method string, params any, result any) error {
 
 func (s appServer) read(b *balance) error {
 	params := map[string]any{"clientInfo": map[string]string{
-		"name": "easy_codex_monitor", "title": "EasyCodexMonitor", "version": "1.1.0",
+		"name": "easy_codex_monitor", "title": "EasyCodexMonitor", "version": "1.2.0",
 	}}
 	if err := s.call(1, "initialize", params, nil); err != nil {
 		return err

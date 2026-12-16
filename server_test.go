@@ -15,7 +15,7 @@ func TestDashboardRefresh(t *testing.T) {
 	handler := dashboard(host, func() snapshot {
 		calls++
 		return snapshot{Accounts: []balance{{Name: "Work"}}}
-	}, nil)
+	}, nil, nil)
 	for _, tc := range []struct {
 		method, base, origin string
 		want                 int
@@ -52,7 +52,7 @@ func TestAddAccount(t *testing.T) {
 			return errDuplicate
 		}
 		return nil
-	})
+	}, nil)
 	for _, tc := range []struct {
 		origin, body string
 		want         int
@@ -74,5 +74,38 @@ func TestAddAccount(t *testing.T) {
 	}
 	if strings.Join(added, ",") != "Work,账号2" {
 		t.Fatalf("unexpected login attempts: %v", added)
+	}
+}
+
+func TestMonitoringRequiresExplicitTargetAndSameOrigin(t *testing.T) {
+	const origin = "http://127.0.0.1:12345"
+	var calls int
+	handler := dashboard("127.0.0.1:12345", nil, nil, func(name string, enabled bool) error {
+		calls++
+		if name != "Copy" || enabled {
+			t.Fatalf("incorrect target: %q %v", name, enabled)
+		}
+		return nil
+	})
+	for _, tc := range []struct {
+		origin, body string
+		want         int
+	}{
+		{"https://example.com", `{"name":"Copy","enabled":false}`, 403},
+		{origin, `{"name":"Copy"}`, 400},
+		{origin, `{"enabled":false}`, 400},
+		{origin, `{"name":"../Copy","enabled":false}`, 400},
+		{origin, `{"name":"Copy","enabled":false}`, 204},
+	} {
+		req := httptest.NewRequest("POST", origin+"/api/monitoring", strings.NewReader(tc.body))
+		req.Header.Set("Origin", tc.origin)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		if w.Code != tc.want {
+			t.Errorf("got %d, want %d", w.Code, tc.want)
+		}
+	}
+	if calls != 1 {
+		t.Fatalf("got %d updates, expected one", calls)
 	}
 }

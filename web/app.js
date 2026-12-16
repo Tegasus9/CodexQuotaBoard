@@ -7,6 +7,10 @@ const labels = zh ? {
   online: '本地服务已连接', offline: '本地服务已断开', connecting: '正在连接',
   count: n => n + ' 个账号', checked: time => '上次刷新 ' + time,
   defaultName: '默认账号', unknown: '未提供',
+  manage: '操作', remove: '移除', removeTitle: '确认移除监控？', confirmRemove: '确认移除',
+  removeHelp: '仅停止监控这一行，保留本机登录。以后可在“添加账号”中恢复。',
+  restoreTitle: '恢复已移除的账号', restore: '恢复', monitorFailed: '更新监控列表失败，请刷新后重试。',
+  empty: '当前没有监控的账号。点击“添加账号”即可添加或恢复。',
   add: '添加账号', alias: '账号别名', signIn: '前往登录', cancel: '取消',
   help: '为新账号起个名字，然后在打开的 ChatGPT 页面中选择要添加的账号。',
   pending: '等待登录…', waitingLogin: '请在浏览器完成登录，成功后面板会自动刷新。',
@@ -29,6 +33,10 @@ const labels = zh ? {
   online: 'Local server connected', offline: 'Local server offline', connecting: 'Connecting',
   count: n => n + (n === 1 ? ' account' : ' accounts'), checked: time => 'Updated ' + time,
   defaultName: 'Default account', unknown: 'Unavailable',
+  manage: 'Actions', remove: 'Remove', removeTitle: 'Stop monitoring this account?', confirmRemove: 'Remove',
+  removeHelp: 'Only this row will be removed. Your local sign-in is saved. You can restore it from Add account.',
+  restoreTitle: 'Restore removed accounts', restore: 'Restore', monitorFailed: 'Could not update the list. Refresh and try again.',
+  empty: 'No accounts are being monitored. Choose Add account to add or restore one.',
   add: 'Add account', alias: 'Account name', signIn: 'Sign in', cancel: 'Cancel',
   help: 'Name this account, then select the account to add on the ChatGPT sign-in page.',
   pending: 'Signing in…', waitingLogin: 'Finish signing in through your browser. The dashboard will refresh automatically.',
@@ -49,7 +57,7 @@ const labels = zh ? {
 
 const byId = id => document.getElementById(id);
 document.documentElement.lang = zh ? 'zh-CN' : 'en';
-for (const id of ['title', 'account', 'fiveHour', 'weekly']) {
+for (const id of ['title', 'account', 'fiveHour', 'weekly', 'manage', 'removeTitle', 'confirmRemove', 'removeHelp', 'restoreTitle']) {
   byId(id).textContent = labels[id];
 }
 
@@ -69,7 +77,12 @@ function identity(account, index) {
   avatar.setAttribute('aria-hidden', 'true');
   const info = element('div', 'info');
   info.append(element('strong', 'name', name));
-  if (account.email) info.append(element('span', 'email', account.email));
+  info.title = name;
+  if (account.email) {
+    const email = element('span', 'email', account.email);
+    email.title = account.email;
+    info.append(email);
+  }
   cell.append(avatar, info);
   return cell;
 }
@@ -135,6 +148,14 @@ function row(account, index) {
     tr.append(quota('fiveHour', account.fiveHour, account.fiveHourResetsAt),
       quota('weekly', account.weekly, account.weeklyResetsAt));
   }
+  const actions = element('td', 'row-actions');
+  const remove = element('button', 'remove', labels.remove);
+  remove.type = 'button';
+  remove.setAttribute('aria-label', labels.remove + ' ' + (account.name || labels.defaultName));
+  remove.setAttribute('aria-haspopup', 'dialog');
+  remove.addEventListener('click', () => askRemove(account));
+  actions.append(remove);
+  tr.append(actions);
   return tr;
 }
 
@@ -152,6 +173,25 @@ const button = byId('refresh');
 const results = byId('results');
 const rows = byId('rows');
 let refreshQueued = false;
+let accounts = [];
+let hiddenNames = [];
+let listVersion = 0;
+
+function renderAccounts() {
+  rows.replaceChildren(...accounts.map(row));
+  tick();
+  results.hidden = !accounts.length;
+  byId('count').textContent = labels.count(accounts.length);
+  byId('restorePanel').hidden = !!loginRequest || hiddenNames.length === 0;
+  byId('restoreList').replaceChildren(...hiddenNames.map(name => {
+    const item = element('div', 'restore-item');
+    const restore = element('button', 'restore', labels.restore);
+    restore.type = 'button';
+    restore.addEventListener('click', () => updateMonitoring(name, true));
+    item.append(element('span', '', name || labels.defaultName), restore);
+    return item;
+  }));
+}
 
 async function refresh() {
   if (button.disabled) {
@@ -159,6 +199,7 @@ async function refresh() {
     return;
   }
   button.disabled = true;
+  const version = listVersion;
   results.setAttribute('aria-busy', 'true');
   byId('action').textContent = labels.refreshing;
   if (!rows.children.length) {
@@ -170,12 +211,12 @@ async function refresh() {
     const response = await fetch('/api/refresh', { method: 'POST', cache: 'no-store' });
     if (!response.ok) throw new Error('refresh');
     const data = await response.json();
-    const accounts = data.accounts || [];
-    rows.replaceChildren(...accounts.map(row));
-    tick();
+    if (version !== listVersion) return;
+    accounts = data.accounts || [];
+    hiddenNames = data.hidden || [];
+    renderAccounts();
     connection('online');
-    notify(labels[data.error]);
-    byId('count').textContent = accounts.length ? labels.count(accounts.length) : '';
+    notify(labels[data.error] || (accounts.length ? '' : labels.empty));
     byId('checked').textContent = accounts.length ? labels.checked(
       new Date(data.checkedAt).toLocaleTimeString('en-GB', { hour12: false })
     ) : '';
@@ -201,6 +242,63 @@ const alias = byId('alias');
 const signIn = byId('signIn');
 const statusText = byId('loginStatus');
 let loginRequest;
+const removeDialog = byId('removeDialog');
+let removingName;
+let updating = false;
+
+function askRemove(account) {
+  removingName = account.name;
+  const name = account.name || labels.defaultName;
+  byId('removeTarget').textContent = account.email ? name + ' · ' + account.email : name;
+  byId('removeStatus').textContent = '';
+  removeDialog.showModal();
+}
+
+async function updateMonitoring(name, enabled) {
+  if (updating || loginRequest) return;
+  updating = true;
+  const currentDialog = enabled ? dialog : removeDialog;
+  const status = enabled ? statusText : byId('removeStatus');
+  status.textContent = '';
+  currentDialog.querySelectorAll('button').forEach(control => control.disabled = true);
+  try {
+    const response = await fetch('/api/monitoring', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, enabled })
+    });
+    if (!response.ok) {
+      status.className = 'error';
+      status.textContent = response.status === 409 ? labels.busy : labels.monitorFailed;
+      return;
+    }
+    listVersion++;
+    currentDialog.close();
+    if (!enabled) {
+      accounts = accounts.filter(account => account.name !== name);
+      if (!hiddenNames.includes(name)) hiddenNames.push(name);
+      renderAccounts();
+      if (!accounts.length) {
+        byId('checked').textContent = '';
+        notify(labels.empty);
+      }
+    } else {
+      refresh();
+    }
+  } catch {
+    status.className = 'error';
+    status.textContent = labels.disconnected;
+  } finally {
+    currentDialog.querySelectorAll('button').forEach(control => control.disabled = false);
+    updating = false;
+  }
+}
+
+byId('cancelRemove').textContent = labels.cancel;
+byId('cancelRemove').addEventListener('click', () => removeDialog.close());
+byId('confirmRemove').addEventListener('click', () => updateMonitoring(removingName, false));
+removeDialog.addEventListener('cancel', event => {
+  if (updating) event.preventDefault();
+});
 
 byId('addLabel').textContent = byId('addTitle').textContent = labels.add;
 byId('aliasLabel').textContent = labels.alias;
@@ -209,7 +307,8 @@ byId('cancelLogin').textContent = labels.cancel;
 signIn.textContent = labels.signIn;
 
 byId('add').addEventListener('click', () => {
-  const names = new Set(Array.from(rows.querySelectorAll('.name'), node => node.textContent.toLowerCase()));
+  const names = new Set([...accounts.map(account => account.name), ...hiddenNames].map(name => name.toLowerCase()));
+  byId('restorePanel').open = false;
   const prefix = zh ? '账号' : 'Account';
   let next = names.size + 1;
   while (names.has(prefix.toLowerCase() + next)) next++;
@@ -224,11 +323,14 @@ function cancelLogin() {
   dialog.close();
 }
 byId('cancelLogin').addEventListener('click', cancelLogin);
-dialog.addEventListener('cancel', cancelLogin);
+dialog.addEventListener('cancel', event => {
+  if (updating) event.preventDefault();
+  else cancelLogin();
+});
 
 byId('addForm').addEventListener('submit', async event => {
   event.preventDefault();
-  if (loginRequest) return;
+  if (loginRequest || updating) return;
   const name = alias.value.trim();
   if (!/^[\p{L}\p{Nd}_-]{1,32}$/u.test(name)) {
     statusText.className = 'error';
@@ -237,6 +339,7 @@ byId('addForm').addEventListener('submit', async event => {
     return;
   }
   loginRequest = new AbortController();
+  byId('restorePanel').hidden = true;
   signIn.disabled = alias.disabled = true;
   signIn.textContent = labels.pending;
   statusText.className = '';
@@ -261,6 +364,7 @@ byId('addForm').addEventListener('submit', async event => {
     }
   } finally {
     loginRequest = null;
+    byId('restorePanel').hidden = hiddenNames.length === 0;
     signIn.disabled = alias.disabled = false;
     signIn.textContent = labels.signIn;
     if (dialog.open) alias.focus();

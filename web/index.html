@@ -39,6 +39,7 @@
             <th id="account" scope="col"></th>
             <th scope="col"><i class="clock" aria-hidden="true"></i><span id="fiveHour"></span></th>
             <th scope="col"><i class="calendar" aria-hidden="true"></i><span id="weekly"></span></th>
+            <th id="manage" scope="col"></th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
@@ -58,5 +59,19 @@
         <button id="signIn" type="submit"></button>
       </div>
     </form>
+    <details id="restorePanel" hidden>
+      <summary id="restoreTitle"></summary>
+      <div id="restoreList"></div>
+    </details>
+  </dialog>
+  <dialog id="removeDialog" aria-labelledby="removeTitle" aria-describedby="removeTarget removeHelp">
+    <h2 id="removeTitle"></h2>
+    <strong id="removeTarget"></strong>
+    <p id="removeHelp"></p>
+    <p id="removeStatus" class="error" role="alert"></p>
+    <div class="actions">
+      <button id="cancelRemove" type="button" autofocus></button>
+      <button id="confirmRemove" type="button"></button>
+    </div>
   </dialog>
 </body>

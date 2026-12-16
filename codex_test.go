@@ -21,7 +21,7 @@ func TestAccountRead(t *testing.T) {
 	if err := client.read(&b); err != nil {
 		t.Fatal(err)
 	}
-	if b.Email != "a***@example.com" || b.FiveHour == nil || *b.FiveHour != 62 || b.Weekly == nil || *b.Weekly != 0 {
+	if b.Email != "alex***@example.com" || b.FiveHour == nil || *b.FiveHour != 62 || b.Weekly == nil || *b.Weekly != 0 {
 		t.Fatalf("unexpected account result: %+v", b)
 	}
 	if b.FiveHourResetsAt != 1800000000 || b.WeeklyResetsAt != 1800500000 {
@@ -32,6 +32,19 @@ func TestAccountRead(t *testing.T) {
 		var call struct{ Method string }
 		if err := decoder.Decode(&call); err != nil || call.Method != method {
 			t.Fatalf("wanted %s, got %s (%v)", method, call.Method, err)
+		}
+	}
+}
+
+func TestMaskEmail(t *testing.T) {
+	for email, want := range map[string]string{
+		"alexander@example.com": "alex***@example.com",
+		"ab@example.org":        "ab***@example.org",
+		"我的账号名@example.net":     "我的账号***@example.net",
+		"missing-domain":        "",
+	} {
+		if got := maskEmail(email); got != want {
+			t.Errorf("maskEmail(%q) = %q, want %q", email, got, want)
 		}
 	}
 }

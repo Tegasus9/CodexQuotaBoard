@@ -53,9 +53,15 @@ Type the command in the EasyCodexMonitor console. After signing in, click **Refr
 
 </details>
 
+## Remove or restore an account
+
+Click **Remove** on the unwanted row. Check the name and masked email, then confirm. Even if two rows use the same email, only the selected row stops being monitored. The choice persists across restarts and preserves your local Codex sign-in.
+
+To undo this, open **Add account → Restore removed accounts** and click **Restore** next to the name. This also works for the default account.
+
 ## Local data and sign-in
 
-- **Local server.** The dashboard listens on `127.0.0.1` and picks an available port at startup. The EXE includes all web assets. The dashboard masks email addresses.
+- **Local server.** The dashboard listens on `127.0.0.1` and picks an available port at startup. The EXE includes all web assets. Masked emails show up to four characters before the domain, for example `alex***@example.com`.
 - **Quota checks.** Codex CLI connects to the service. The monitor calls `account/rateLimits/read`, identifies the 300-minute and 10,080-minute windows and calculates how much remains. [Codex App Server](https://developers.openai.com/codex/app-server/)
 - **Account storage.** The default account uses your current CLI login. Each additional account has its own `CODEX_HOME` at `%LOCALAPPDATA%\EasyCodexMonitor\accounts\<name>`. Codex manages the credentials. [Codex authentication](https://developers.openai.com/codex/auth/)
 
@@ -72,13 +78,6 @@ Check that the console is still running. Paste the `http://127.0.0.1:port/` addr
 <summary><strong>What if the app can't find Codex CLI or one account fails to load?</strong></summary>
 
 Run `codex --version` in PowerShell to check the CLI. Restart the monitor after installing or updating it. If only one account fails, check your connection and sign-in status. For an expired login, type `login` or `login ExistingName` in the monitor console, then click **Refresh all**.
-
-</details>
-
-<details>
-<summary><strong>How do I temporarily hide an additional account?</strong></summary>
-
-Close the monitor and rename the empty `.monitor-ready` file in that account's directory to `.monitor-hidden`. Restore the original filename and reopen the app to show the account again.
 
 </details>
 

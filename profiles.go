@@ -13,7 +13,11 @@ import (
 	"unicode/utf8"
 )
 
-const readyFile = ".monitor-ready"
+const (
+	readyFile         = ".monitor-ready"
+	hiddenFile        = ".monitor-hidden"
+	defaultHiddenFile = ".default-hidden"
+)
 
 func validName(name string) bool {
 	if name == "" || !filepath.IsLocal(name) || utf8.RuneCountInString(name) > 32 {
@@ -27,11 +31,20 @@ func validName(name string) bool {
 	return true
 }
 
-func profiles(root string) ([]profile, error) {
-	accounts := []profile{{}}
+func profiles(root string) ([]profile, []string, error) {
+	var accounts []profile
+	var hidden []string
+	// The default profile uses the CLI's home, so its opt-out lives here.
+	if _, err := os.Stat(filepath.Join(root, defaultHiddenFile)); os.IsNotExist(err) {
+		accounts = append(accounts, profile{})
+	} else if err != nil {
+		return nil, nil, err
+	} else {
+		hidden = append(hidden, "")
+	}
 	entries, err := os.ReadDir(root)
 	if err != nil && !os.IsNotExist(err) {
-		return accounts, err
+		return accounts, hidden, err
 	}
 	for _, entry := range entries {
 		if !entry.IsDir() || !validName(entry.Name()) {
@@ -41,9 +54,11 @@ func profiles(root string) ([]profile, error) {
 		// A cancelled browser login must not leave a permanent empty row.
 		if _, err := os.Stat(filepath.Join(home, readyFile)); err == nil {
 			accounts = append(accounts, profile{name: entry.Name(), home: home})
+		} else if _, err := os.Stat(filepath.Join(home, hiddenFile)); err == nil {
+			hidden = append(hidden, entry.Name())
 		}
 	}
-	return accounts, nil
+	return accounts, hidden, nil
 }
 
 var (
@@ -60,6 +75,45 @@ type loginManager struct {
 
 func (m *loginManager) add(ctx context.Context, name string) error {
 	return m.login(ctx, name, true)
+}
+
+// Only switch monitor markers. The alias identifies a row even when several
+// profiles use the same ChatGPT login or share a masked email prefix.
+func (m *loginManager) setMonitored(name string, enabled bool) error {
+	if !m.mu.TryLock() {
+		return errLoginBusy
+	}
+	defer m.mu.Unlock()
+	if name == "" {
+		path := filepath.Join(m.root, defaultHiddenFile)
+		if enabled {
+			if err := os.Remove(path); !os.IsNotExist(err) {
+				return err
+			}
+			return nil
+		}
+		if err := os.MkdirAll(m.root, 0700); err != nil {
+			return err
+		}
+		return os.WriteFile(path, nil, 0600)
+	}
+	if !validName(name) {
+		return os.ErrInvalid
+	}
+	home := filepath.Join(m.root, name)
+	if info, err := os.Lstat(home); err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return os.ErrNotExist
+	}
+	from, to := filepath.Join(home, readyFile), filepath.Join(home, hiddenFile)
+	if enabled {
+		from, to = to, from
+	}
+	if _, err := os.Stat(from); os.IsNotExist(err) {
+		// A retry succeeds only if this profile already has the target marker.
+		_, err = os.Stat(to)
+		return err
+	}
+	return os.Rename(from, to)
 }
 
 func (m *loginManager) login(ctx context.Context, name string, addOnly bool) error {
@@ -81,7 +135,7 @@ func (m *loginManager) login(ctx context.Context, name string, addOnly bool) err
 		if addOnly {
 			// Leave saved and temporarily hidden profiles alone. An interrupted
 			// login without either marker can be retried under the same name.
-			for _, marker := range []string{readyFile, ".monitor-hidden"} {
+			for _, marker := range []string{readyFile, hiddenFile} {
 				if _, err := os.Stat(filepath.Join(account.home, marker)); !os.IsNotExist(err) {
 					return errDuplicate
 				}
@@ -100,7 +154,13 @@ func (m *loginManager) login(ctx context.Context, name string, addOnly bool) err
 		return errors.New("登录未完成，请重试 / Login incomplete. Please try again.")
 	}
 	if name != "" {
+		if _, err := os.Stat(filepath.Join(account.home, hiddenFile)); err == nil {
+			return os.Rename(filepath.Join(account.home, hiddenFile), filepath.Join(account.home, readyFile))
+		}
 		return os.WriteFile(filepath.Join(account.home, readyFile), nil, 0600)
+	}
+	if err := os.Remove(filepath.Join(m.root, defaultHiddenFile)); !os.IsNotExist(err) {
+		return err
 	}
 	return nil
 }

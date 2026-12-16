@@ -53,9 +53,15 @@
 
 </details>
 
+## 移除与恢复监控
+
+在多余账号所在行点击 **移除**，核对别名和掩码邮箱，再点 **确认移除**。即使两行对应同一邮箱，也只会停止监控选中的那一行。选择会在重启后保留，Codex 登录仍然有效。
+
+误删时，打开 **添加账号 → 恢复已移除的账号**，在对应别名旁点击 **恢复**。默认账号也可用同样的方式移除或恢复。
+
 ## 本机数据与登录
 
-- **本地服务**只监听 `127.0.0.1`，每次启动选择空闲端口。网页资源随 EXE 一起提供，页面显示经过遮盖的邮箱。
+- **本地服务**只监听 `127.0.0.1`，每次启动选择空闲端口。网页资源随 EXE 一起提供。邮箱显示用户名的前四个字符和域名，例如 `alex***@example.com`。
 - **额度查询**由本机 Codex CLI 联网完成。监控程序通过 `account/rateLimits/read` 读取用量，按 300 和 10,080 分钟识别两个窗口，再计算剩余百分比。[Codex App Server](https://developers.openai.com/codex/app-server/)
 - **账号隔离**由不同的 `CODEX_HOME` 实现。默认账号沿用当前 CLI 登录，每个额外账号使用独立目录 `%LOCALAPPDATA%\EasyCodexMonitor\accounts\<别名>`。登录凭据由 Codex 管理。[Codex 登录说明](https://developers.openai.com/codex/auth/)
 
@@ -72,13 +78,6 @@
 <summary><strong>找不到 Codex CLI，或某个账号读取失败</strong></summary>
 
 在 PowerShell 中运行 `codex --version` 检查 CLI。安装或更新后重启监控程序。若只有一个账号失败，检查网络和该账号的登录状态。登录失效时，在监控窗口使用 `login` 或 `login 原别名`，再点击 **全部刷新**。
-
-</details>
-
-<details>
-<summary><strong>怎样暂时隐藏一个额外账号？</strong></summary>
-
-退出程序，把该账号目录下的空文件 `.monitor-ready` 改名为 `.monitor-hidden`。恢复原名后再启动即可重新显示。
 
 </details>
 
