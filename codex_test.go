@@ -18,7 +18,7 @@ func TestAccountRead(t *testing.T) {
 	var requests strings.Builder
 	client := appServer{&requests, bufio.NewScanner(strings.NewReader(responses))}
 	var b balance
-	if err := client.read(&b); err != nil {
+	if err := client.read(&b, nil); err != nil {
 		t.Fatal(err)
 	}
 	if b.Email != "alex***@example.com" || b.FiveHour == nil || *b.FiveHour != 62 || b.Weekly == nil || *b.Weekly != 0 {
@@ -84,7 +84,7 @@ func TestSignedOutDoesNotQueryQuotas(t *testing.T) {
 `
 	var requests strings.Builder
 	client := appServer{&requests, bufio.NewScanner(strings.NewReader(replies))}
-	if err := client.read(&balance{}); !errors.Is(err, errLogin) {
+	if err := client.read(&balance{}, nil); !errors.Is(err, errLogin) {
 		t.Fatalf("got %v, want login required", err)
 	}
 	if strings.Contains(requests.String(), "rateLimits") {

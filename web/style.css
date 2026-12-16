@@ -272,6 +272,20 @@ tbody tr:hover { background: #fafbff; }
 }
 .name, .email { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .name { font-size: 17px; font-weight: 600; }
+.account-heading { display: flex; align-items: center; gap: 6px; }
+.current { flex: none; padding: 2px 6px; color: #11695d; background: #e1f6f0; border-radius: 5px; font-size: 11px; font-weight: 600; }
+.identity .pin {
+  display: block;
+  margin-top: 2px;
+  min-width: 0;
+  height: 23px;
+  padding: 0;
+  color: #4254ba;
+  background: transparent;
+  font-size: 13px;
+  box-shadow: none;
+}
+.identity .pin:hover { text-decoration: underline; }
 .email { font-size: 13px; margin-top: 4px; color: #687790; }
 .issue, .missing { color: #66758d; font-weight: 400; font-size: 14px; overflow-wrap: anywhere; }
 .missing { font-size: 20px; }
@@ -352,6 +366,7 @@ tbody tr:hover { background: #fafbff; }
   .track { height: 10px; mask-image: repeating-linear-gradient(to right, black 0 calc(5% - 2px), transparent calc(5% - 2px) 5%); }
   .number { font-size: 19px; min-width: 46px; }
   .issue { line-height: 1.65; }
+  .identity .pin { height: auto; min-height: 24px; text-align: left; white-space: normal; }
 }
 
 @media (max-width: 560px) {

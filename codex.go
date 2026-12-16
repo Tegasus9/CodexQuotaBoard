@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,6 +22,9 @@ type profile struct {
 }
 
 type balance struct {
+	key              string   // Local comparison only. Never send a fingerprint to the browser.
+	Ref              string   `json:"ref,omitempty"`
+	Current          bool     `json:"current,omitempty"`
 	Name             string   `json:"name"`
 	Email            string   `json:"email,omitempty"`
 	FiveHour         *float64 `json:"fiveHour"`
@@ -168,9 +172,9 @@ func (s appServer) call(id int, method string, params any, result any) error {
 	return io.ErrUnexpectedEOF
 }
 
-func (s appServer) read(b *balance) error {
+func (s appServer) read(b *balance, book accountBook) error {
 	params := map[string]any{"clientInfo": map[string]string{
-		"name": "easy_codex_monitor", "title": "EasyCodexMonitor", "version": "1.2.0",
+		"name": "easy_codex_monitor", "title": "EasyCodexMonitor", "version": "1.2.1",
 	}}
 	if err := s.call(1, "initialize", params, nil); err != nil {
 		return err
@@ -179,7 +183,7 @@ func (s appServer) read(b *balance) error {
 		return err
 	}
 	var identity struct {
-		Account *struct{ Type, Email string } `json:"account"`
+		Account *struct{ Type, Email, WorkspaceName string } `json:"account"`
 	}
 	if err := s.call(2, "account/read", map[string]bool{"refreshToken": false}, &identity); err != nil {
 		return err
@@ -191,7 +195,16 @@ func (s appServer) read(b *balance) error {
 		b.Error = "unsupported"
 		return nil
 	}
-	b.Email = maskEmail(identity.Account.Email)
+	b.identify(identity.Account.Email, identity.Account.WorkspaceName)
+	if b.Name == "" {
+		for _, a := range book {
+			if a.Hidden && b.key == a.Key {
+				// The CLI may have switched back to a removed identity.
+				// Stop after identification, before fetching its quotas.
+				return nil
+			}
+		}
+	}
 	var result limitResponse
 	if err := s.call(3, "account/rateLimits/read", nil, &result); err != nil {
 		return err
@@ -203,12 +216,20 @@ func (s appServer) read(b *balance) error {
 	return nil
 }
 
-func readBalance(ctx context.Context, cli string, p profile) balance {
+func (b *balance) identify(email, workspace string) {
+	email = strings.TrimSpace(email)
+	b.Email = maskEmail(email)
+	if b.Email != "" {
+		b.key = fmt.Sprintf("%x", sha256.Sum256([]byte(strings.ToLower(email)+"\x00"+strings.TrimSpace(workspace))))
+	}
+}
+
+func readBalance(ctx context.Context, cli string, p profile, book accountBook) balance {
 	b := balance{Name: p.name}
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
 	cmd := p.command(ctx, cli, "app-server")
-	err := runAppServer(cmd, &b)
+	err := runAppServer(cmd, &b, book)
 	switch {
 	case err == nil:
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
@@ -221,7 +242,7 @@ func readBalance(ctx context.Context, cli string, p profile) balance {
 	return b
 }
 
-func runAppServer(cmd *exec.Cmd, b *balance) error {
+func runAppServer(cmd *exec.Cmd, b *balance, book accountBook) error {
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return err
@@ -236,7 +257,7 @@ func runAppServer(cmd *exec.Cmd, b *balance) error {
 	}
 	scanner := bufio.NewScanner(out)
 	scanner.Buffer(nil, 4<<20)
-	err = (appServer{in, scanner}).read(b)
+	err = (appServer{in, scanner}).read(b, book)
 	in.Close()
 	// Give the CLI a moment to shut down normally after stdin closes.
 	stop := time.AfterFunc(1500*time.Millisecond, func() { cmd.Process.Kill() })

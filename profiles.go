@@ -69,21 +69,33 @@ var (
 
 // Both entry points share the Codex login callback, so only run one at a time.
 type loginManager struct {
-	root string
-	mu   sync.Mutex
+	root     string
+	mu       sync.Mutex
+	state    sync.Mutex
+	revision uint64
 }
 
 func (m *loginManager) add(ctx context.Context, name string) error {
 	return m.login(ctx, name, true)
 }
 
-// Only switch monitor markers. The alias identifies a row even when several
-// profiles use the same ChatGPT login or share a masked email prefix.
+// Identified rows use stable handles. Legacy opt-outs and unreadable profiles
+// still use their original file markers.
 func (m *loginManager) setMonitored(name string, enabled bool) error {
 	if !m.mu.TryLock() {
 		return errLoginBusy
 	}
 	defer m.mu.Unlock()
+	m.state.Lock()
+	defer m.state.Unlock()
+	m.revision++
+	if validRef(name) {
+		book, err := readBook(m.root)
+		if err != nil {
+			return err
+		}
+		return book.setHidden(m.root, name, !enabled)
+	}
 	if name == "" {
 		path := filepath.Join(m.root, defaultHiddenFile)
 		if enabled {
@@ -153,7 +165,19 @@ func (m *loginManager) login(ctx context.Context, name string, addOnly bool) err
 	if err := cmd.Run(); err != nil {
 		return errors.New("登录未完成，请重试 / Login incomplete. Please try again.")
 	}
+	m.state.Lock()
+	defer m.state.Unlock()
+	m.revision++
 	if name != "" {
+		if !addOnly {
+			book, err := readBook(m.root)
+			if err != nil {
+				return err
+			}
+			if err := book.forgetAlias(m.root, name); err != nil {
+				return err
+			}
+		}
 		if _, err := os.Stat(filepath.Join(account.home, hiddenFile)); err == nil {
 			return os.Rename(filepath.Join(account.home, hiddenFile), filepath.Join(account.home, readyFile))
 		}

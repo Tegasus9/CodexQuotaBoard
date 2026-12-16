@@ -7,8 +7,11 @@ const labels = zh ? {
   online: '本地服务已连接', offline: '本地服务已断开', connecting: '正在连接',
   count: n => n + ' 个账号', checked: time => '上次刷新 ' + time,
   defaultName: '默认账号', unknown: '未提供',
+  current: '当前', former: '曾用默认账号', pin: '独立登录',
+  previous: '切换后需独立登录一次，之后可随时刷新额度。',
+  pinHelp: email => '请在 ChatGPT 页面选择 ' + email + '。完成一次独立登录后，切换 Codex 账号也能刷新此账号的额度。',
   manage: '操作', remove: '移除', removeTitle: '确认移除监控？', confirmRemove: '确认移除',
-  removeHelp: '仅停止监控这一行，保留本机登录。以后可在“添加账号”中恢复。',
+  removeHelp: '停止监控此账号，保留本机登录。切换账号后仍会隐藏，可在“添加账号”中恢复。',
   restoreTitle: '恢复已移除的账号', restore: '恢复', monitorFailed: '更新监控列表失败，请刷新后重试。',
   empty: '当前没有监控的账号。点击“添加账号”即可添加或恢复。',
   add: '添加账号', alias: '账号别名', signIn: '前往登录', cancel: '取消',
@@ -19,7 +22,7 @@ const labels = zh ? {
   loginTimeout: '登录超时，请重试。', loginFailed: '添加失败，请检查命令行窗口的提示后重试。',
   reset: time => '距重置 ' + time, day: n => n + ' 天 ', due: '已到重置时间，请刷新', noReset: '暂无重置时间',
   missingCLI: '未找到 Codex CLI。请安装后重新打开 EasyCodexMonitor。',
-  profiles: '无法读取其他账号的目录，请检查本机文件夹权限。',
+  profiles: '无法读取或保存账号列表，请检查本机文件夹权限。',
   login: cmd => '请在命令行窗口输入 ' + cmd + '，登录后刷新。',
   timeout: '读取超时，请稍后刷新。',
   unsupported: '此登录方式不支持额度查询，请使用 ChatGPT 登录。',
@@ -33,8 +36,11 @@ const labels = zh ? {
   online: 'Local server connected', offline: 'Local server offline', connecting: 'Connecting',
   count: n => n + (n === 1 ? ' account' : ' accounts'), checked: time => 'Updated ' + time,
   defaultName: 'Default account', unknown: 'Unavailable',
+  current: 'Current', former: 'Previous default', pin: 'Sign in separately',
+  previous: 'Sign in once to keep checking this account after switching.',
+  pinHelp: email => 'Select ' + email + ' on the ChatGPT page. This separate sign-in keeps its quotas available when you switch Codex accounts.',
   manage: 'Actions', remove: 'Remove', removeTitle: 'Stop monitoring this account?', confirmRemove: 'Remove',
-  removeHelp: 'Only this row will be removed. Your local sign-in is saved. You can restore it from Add account.',
+  removeHelp: 'This account stays hidden when you switch. Your local sign-in is saved. Restore it from Add account.',
   restoreTitle: 'Restore removed accounts', restore: 'Restore', monitorFailed: 'Could not update the list. Refresh and try again.',
   empty: 'No accounts are being monitored. Choose Add account to add or restore one.',
   add: 'Add account', alias: 'Account name', signIn: 'Sign in', cancel: 'Cancel',
@@ -45,7 +51,7 @@ const labels = zh ? {
   loginTimeout: 'Sign-in timed out. Try again.', loginFailed: 'Could not add account. Check the console and try again.',
   reset: time => 'Resets in ' + time, day: n => n + 'd ', due: 'Reset due. Refresh to check.', noReset: 'Reset time unavailable',
   missingCLI: 'Codex CLI was not found. Install it and reopen EasyCodexMonitor.',
-  profiles: 'Could not read other profiles. Check the local folder permissions.',
+  profiles: 'Could not read or save the account list. Check local folder permissions.',
   login: cmd => 'Type ' + cmd + ' in the console, sign in, then refresh.',
   timeout: 'Request timed out. Refresh to try again.',
   unsupported: 'This login cannot report quotas. Sign in with ChatGPT.',
@@ -68,20 +74,39 @@ function element(tag, className, text) {
   return node;
 }
 
+function displayName(account) {
+  return account.name || (account.error === 'previous' ? labels.former : labels.defaultName);
+}
+
+function target(account) {
+  return account.ref || account.name;
+}
+
 function identity(account, index) {
   const cell = element('th', 'identity');
   cell.scope = 'row';
-  const name = account.name || labels.defaultName;
+  const name = displayName(account);
   const letter = Array.from(account.name || account.email || name)[0].toUpperCase();
   const avatar = element('span', 'avatar color-' + (index % 5), letter);
   avatar.setAttribute('aria-hidden', 'true');
   const info = element('div', 'info');
-  info.append(element('strong', 'name', name));
+  const heading = element('div', 'account-heading');
+  heading.append(element('strong', 'name', name));
+  if (account.current) heading.append(element('span', 'current', labels.current));
+  info.append(heading);
   info.title = name;
   if (account.email) {
     const email = element('span', 'email', account.email);
     email.title = account.email;
     info.append(email);
+  }
+  if (account.ref && !account.name) {
+    const pin = element('button', 'pin', labels.pin);
+    pin.type = 'button';
+    pin.title = labels.pinHelp(account.email);
+    pin.setAttribute('aria-haspopup', 'dialog');
+    pin.addEventListener('click', () => openLogin(account.email));
+    info.append(pin);
   }
   cell.append(avatar, info);
   return cell;
@@ -151,7 +176,7 @@ function row(account, index) {
   const actions = element('td', 'row-actions');
   const remove = element('button', 'remove', labels.remove);
   remove.type = 'button';
-  remove.setAttribute('aria-label', labels.remove + ' ' + (account.name || labels.defaultName));
+  remove.setAttribute('aria-label', labels.remove + ' ' + displayName(account));
   remove.setAttribute('aria-haspopup', 'dialog');
   remove.addEventListener('click', () => askRemove(account));
   actions.append(remove);
@@ -174,7 +199,7 @@ const results = byId('results');
 const rows = byId('rows');
 let refreshQueued = false;
 let accounts = [];
-let hiddenNames = [];
+let hiddenAccounts = [];
 let listVersion = 0;
 
 function renderAccounts() {
@@ -182,13 +207,13 @@ function renderAccounts() {
   tick();
   results.hidden = !accounts.length;
   byId('count').textContent = labels.count(accounts.length);
-  byId('restorePanel').hidden = !!loginRequest || hiddenNames.length === 0;
-  byId('restoreList').replaceChildren(...hiddenNames.map(name => {
+  byId('restorePanel').hidden = !!loginRequest || hiddenAccounts.length === 0;
+  byId('restoreList').replaceChildren(...hiddenAccounts.map(account => {
     const item = element('div', 'restore-item');
     const restore = element('button', 'restore', labels.restore);
     restore.type = 'button';
-    restore.addEventListener('click', () => updateMonitoring(name, true));
-    item.append(element('span', '', name || labels.defaultName), restore);
+    restore.addEventListener('click', () => updateMonitoring(account, true));
+    item.append(element('span', '', [account.name || labels.defaultName, account.email].filter(Boolean).join(' · ')), restore);
     return item;
   }));
 }
@@ -213,7 +238,7 @@ async function refresh() {
     const data = await response.json();
     if (version !== listVersion) return;
     accounts = data.accounts || [];
-    hiddenNames = data.hidden || [];
+    hiddenAccounts = data.hidden || [];
     renderAccounts();
     connection('online');
     notify(labels[data.error] || (accounts.length ? '' : labels.empty));
@@ -243,19 +268,20 @@ const signIn = byId('signIn');
 const statusText = byId('loginStatus');
 let loginRequest;
 const removeDialog = byId('removeDialog');
-let removingName;
+let removing;
 let updating = false;
 
 function askRemove(account) {
-  removingName = account.name;
-  const name = account.name || labels.defaultName;
+  removing = account;
+  const name = displayName(account);
   byId('removeTarget').textContent = account.email ? name + ' · ' + account.email : name;
   byId('removeStatus').textContent = '';
   removeDialog.showModal();
 }
 
-async function updateMonitoring(name, enabled) {
+async function updateMonitoring(account, enabled) {
   if (updating || loginRequest) return;
+  const name = target(account);
   updating = true;
   const currentDialog = enabled ? dialog : removeDialog;
   const status = enabled ? statusText : byId('removeStatus');
@@ -274,8 +300,8 @@ async function updateMonitoring(name, enabled) {
     listVersion++;
     currentDialog.close();
     if (!enabled) {
-      accounts = accounts.filter(account => account.name !== name);
-      if (!hiddenNames.includes(name)) hiddenNames.push(name);
+      accounts = accounts.filter(item => target(item) !== name);
+      if (!hiddenAccounts.some(item => target(item) === name)) hiddenAccounts.push(account);
       renderAccounts();
       if (!accounts.length) {
         byId('checked').textContent = '';
@@ -295,7 +321,7 @@ async function updateMonitoring(name, enabled) {
 
 byId('cancelRemove').textContent = labels.cancel;
 byId('cancelRemove').addEventListener('click', () => removeDialog.close());
-byId('confirmRemove').addEventListener('click', () => updateMonitoring(removingName, false));
+byId('confirmRemove').addEventListener('click', () => updateMonitoring(removing, false));
 removeDialog.addEventListener('cancel', event => {
   if (updating) event.preventDefault();
 });
@@ -306,8 +332,11 @@ byId('loginHelp').textContent = labels.help;
 byId('cancelLogin').textContent = labels.cancel;
 signIn.textContent = labels.signIn;
 
-byId('add').addEventListener('click', () => {
-  const names = new Set([...accounts.map(account => account.name), ...hiddenNames].map(name => name.toLowerCase()));
+byId('add').addEventListener('click', () => openLogin());
+function openLogin(email) {
+  byId('addTitle').textContent = email ? labels.pin : labels.add;
+  byId('loginHelp').textContent = email ? labels.pinHelp(email) : labels.help;
+  const names = new Set([...accounts, ...hiddenAccounts].map(account => account.name.toLowerCase()));
   byId('restorePanel').open = false;
   const prefix = zh ? '账号' : 'Account';
   let next = names.size + 1;
@@ -316,7 +345,7 @@ byId('add').addEventListener('click', () => {
   statusText.textContent = '';
   dialog.showModal();
   alias.select();
-});
+}
 
 function cancelLogin() {
   loginRequest?.abort();
@@ -355,6 +384,7 @@ byId('addForm').addEventListener('submit', async event => {
       statusText.textContent = labels[reason] || labels.loginFailed;
       return;
     }
+    listVersion++;
     dialog.close();
     refresh();
   } catch (error) {
@@ -364,7 +394,7 @@ byId('addForm').addEventListener('submit', async event => {
     }
   } finally {
     loginRequest = null;
-    byId('restorePanel').hidden = hiddenNames.length === 0;
+    byId('restorePanel').hidden = hiddenAccounts.length === 0;
     signIn.disabled = alias.disabled = false;
     signIn.textContent = labels.signIn;
     if (dialog.open) alias.focus();

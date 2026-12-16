@@ -16,39 +16,71 @@ var assets embed.FS
 
 type snapshot struct {
 	Accounts  []balance `json:"accounts"`
-	Hidden    []string  `json:"hidden,omitempty"`
+	Hidden    []balance `json:"hidden,omitempty"`
 	CheckedAt time.Time `json:"checkedAt"`
 	Error     string    `json:"error,omitempty"`
 }
 
-func collect(ctx context.Context, root string) snapshot {
+func (m *loginManager) collect(ctx context.Context) snapshot {
 	cli := findCLI()
 	if cli == "" {
 		return snapshot{Error: "missingCLI"}
 	}
-	accounts, hidden, err := profiles(root)
-	result := snapshot{Accounts: make([]balance, len(accounts)), Hidden: hidden}
-	if err != nil {
-		result.Error = "profiles"
+	for {
+		m.state.Lock()
+		revision := m.revision
+		accounts, hidden, err := profiles(m.root)
+		book, bookErr := readBook(m.root)
+		m.state.Unlock()
+		if err != nil || bookErr != nil {
+			return snapshot{Error: "profiles"}
+		}
+		result := snapshot{Accounts: query(ctx, cli, accounts, book)}
+		for _, name := range hidden {
+			result.Hidden = append(result.Hidden, balance{Name: name})
+		}
+		m.state.Lock()
+		// A sign-in or removal may have completed while Codex was running.
+		// Do not overwrite it with the old profile list.
+		if revision != m.revision {
+			m.state.Unlock()
+			if ctx.Err() != nil {
+				return snapshot{Error: "failed"}
+			}
+			continue
+		}
+		book.reconcile(&result)
+		if err := book.save(m.root); err != nil {
+			result.Error = "profiles"
+		}
+		// A second tab may already be refreshing after an invalidation.
+		// It must reuse any row handles allocated by this refresh.
+		m.revision++
+		m.state.Unlock()
+		result.CheckedAt = time.Now()
+		return result
 	}
+}
 
+func query(ctx context.Context, cli string, accounts []profile, book accountBook) []balance {
+	rows := make([]balance, len(accounts))
 	slots := make(chan struct{}, 4)
 	var wg sync.WaitGroup
 	for i, p := range accounts {
+		if a := book.alias(p.name); a != nil && a.Hidden {
+			rows[i] = balance{Name: p.name, key: a.Key}
+			continue
+		}
 		slots <- struct{}{}
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			defer func() { <-slots }()
-			result.Accounts[i] = readBalance(ctx, cli, p)
+			rows[i] = readBalance(ctx, cli, p, book)
 		}()
 	}
 	wg.Wait()
-	if len(result.Accounts) > 1 && result.Accounts[0].Name == "" && result.Accounts[0].Error == "login" && result.Accounts[0].Email == "" {
-		result.Accounts = result.Accounts[1:]
-	}
-	result.CheckedAt = time.Now()
-	return result
+	return rows
 }
 
 type refresh struct {
@@ -79,7 +111,7 @@ func dashboard(host string, load func() snapshot, add func(context.Context, stri
 		}
 		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1024))
 		if err != nil || json.Unmarshal(body, &request) != nil || request.Name == nil || request.Enabled == nil ||
-			(*request.Name != "" && !validName(*request.Name)) {
+			(*request.Name != "" && !validName(*request.Name) && !validRef(*request.Name)) {
 			http.Error(w, "invalidName", http.StatusBadRequest)
 			return
 		}

@@ -53,9 +53,17 @@ Type the command in the EasyCodexMonitor console. After signing in, click **Refr
 
 </details>
 
+## Switch Codex accounts
+
+After switching, click **Refresh all**. **Current** marks your active Codex CLI login. The dashboard keeps the saved name and shows one row per email and workspace. Addresses with the same first four characters stay distinct.
+
+- To **keep checking quotas after switching**, click **Sign in separately** under the default account and select that same ChatGPT account once. Skip this if it already has a saved name.
+- If you've **already switched**, the dashboard keeps accounts it has seen since the update. Click **Sign in separately** on a **Previous default** row to reconnect. The row shows no stale balances.
+- If you **switched before upgrading** and never saved the old login separately, use **Add account** once. Check **Restore removed accounts** first for an existing sign-in.
+
 ## Remove or restore an account
 
-Click **Remove** on the unwanted row. Check the name and masked email, then confirm. Even if two rows use the same email, only the selected row stops being monitored. The choice persists across restarts and preserves your local Codex sign-in.
+Click **Remove** on the unwanted row. Check the name and masked email, then confirm. This hides all matching sign-ins for that account. The choice persists across switches and restarts and preserves your local Codex sign-ins.
 
 To undo this, open **Add account → Restore removed accounts** and click **Restore** next to the name. This also works for the default account.
 
@@ -64,6 +72,7 @@ To undo this, open **Add account → Restore removed accounts** and click **Rest
 - **Local server.** The dashboard listens on `127.0.0.1` and picks an available port at startup. The EXE includes all web assets. Masked emails show up to four characters before the domain, for example `alex***@example.com`.
 - **Quota checks.** Codex CLI connects to the service. The monitor calls `account/rateLimits/read`, identifies the 300-minute and 10,080-minute windows and calculates how much remains. [Codex App Server](https://developers.openai.com/codex/app-server/)
 - **Account storage.** The default account uses your current CLI login. Each additional account has its own `CODEX_HOME` at `%LOCALAPPDATA%\EasyCodexMonitor\accounts\<name>`. Codex manages the credentials. [Codex authentication](https://developers.openai.com/codex/auth/)
+- **Account matching.** The monitor hashes the full email and workspace name reported by the CLI. The local `accounts\.monitor-accounts.json` file stores hashes, masked addresses, random identifiers, aliases and monitoring preferences. It contains no full emails, quota history or credentials. Keep this file private.
 
 ## Common questions
 
