@@ -1,0 +1,17 @@
+name: 改进建议 · Suggest an improvement
+description: 分享使用场景和想改进的地方 · Tell us what would make the monitor more useful
+body:
+  - type: textarea
+    id: experience
+    attributes:
+      label: 使用场景 · Use case
+      description: 你想完成什么？现在哪一步最麻烦？ · What are you trying to do, and where do you get stuck?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的改进 · Proposed change
+      description: 可以用简单的例子说明理想的操作和结果。 · A short example of your preferred workflow is helpful.
+    validations:
+      required: true

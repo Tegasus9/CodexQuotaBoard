@@ -1,61 +1,86 @@
 <p align="center">
-  <img src="web/mark.png" width="68" height="68" alt="">
+  <img width="100%" src="docs/hero-en.png" alt="EasyCodexMonitor · Multi-account Codex quota monitor for Windows">
 </p>
-<h1 align="center">EasyCodexMonitor</h1>
-<p align="center">Check the <strong>five-hour</strong> and <strong>weekly</strong> quotas left on all your Codex accounts in one place.</p>
+<p align="center">
+  <a href="https://github.com/Tegasus9/EasyCodexMonitor/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Tegasus9/EasyCodexMonitor?label=Release&amp;color=5366DB"></a>
+  <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/Tegasus9/EasyCodexMonitor?label=Go&amp;color=087E98"></a>
+  <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-058574"></a>
+</p>
 <p align="center">
   <a href="https://github.com/Tegasus9/EasyCodexMonitor/releases/latest/download/EasyCodexMonitor.exe"><strong>Download for Windows x64</strong></a>
   &nbsp; · &nbsp;
   <a href="https://github.com/Tegasus9/EasyCodexMonitor/releases/latest">Release notes</a>
   &nbsp; · &nbsp;
+  <a href="https://github.com/Tegasus9/EasyCodexMonitor/issues/new/choose">Report an issue</a>
+  &nbsp; · &nbsp;
   <a href="README.md">简体中文</a>
 </p>
 
-![Four sample accounts with five-hour and weekly quotas and one Refresh all button](docs/dashboard-en.png)
+Double-click `EasyCodexMonitor.exe` to see the **five-hour** and **weekly** quotas left on each Codex account in your default browser. The dashboard checks once when it opens. Click **Refresh all** for a fresh reading across accounts.
 
-## Get started
+![Four sample accounts with five-hour and weekly balances. Work has 7% left in the five-hour window.](docs/dashboard-en.png)
 
-You'll need Windows x64 and [Codex CLI](https://developers.openai.com/codex/cli/). If you already use Codex CLI on this PC, you're ready to go.
+Both columns show **percent remaining**. The sample dashboard highlights balances of 10% or less in red. `0%` means the allowance is exhausted. A dash (`—`) means Codex didn't report that window.
 
-1. **Double-click `EasyCodexMonitor.exe`.** A console opens with the local address. Your default browser opens the dashboard and checks your quotas.
-2. **Check the default account.** The monitor uses your current Codex CLI login. If prompted, type `login` in the console, press Enter, and sign in with ChatGPT in your browser.
-3. **Click Refresh all** to update every account. Press `Ctrl+C` in the console when you want to stop the server.
+## Quick start
 
-The dashboard follows your browser language, with Chinese and English available. It checks quotas when the page opens and whenever you click Refresh all.
+You'll need Windows x64 and [Codex CLI](https://developers.openai.com/codex/cli/). Quota checks require a ChatGPT login. An API key alone cannot report subscription quotas.
+
+1. [Download EasyCodexMonitor.exe](https://github.com/Tegasus9/EasyCodexMonitor/releases/latest/download/EasyCodexMonitor.exe) and double-click it. Keep the console open while you use the dashboard.
+2. If you're signed in to Codex CLI, your default account appears automatically. If prompted, type `login` in the **EasyCodexMonitor console**, press Enter and sign in through your browser.
+3. Click **Refresh all** to update the balances. Press `Ctrl+C` in the console to stop the server.
 
 ## Add another account
 
-Type `login Work` in the **EasyCodexMonitor console** and press Enter. Select another ChatGPT account in the browser, finish signing in, then return to the dashboard and click **Refresh all**.
+Enter the following command in the EasyCodexMonitor console and select another ChatGPT account in the browser. Once you're signed in, return to the dashboard and click **Refresh all**.
 
-| Command | Action |
+```text
+login Work
+```
+
+`Work` is a name you choose. To add another account, try `login Personal`. The monitor loads your saved accounts the next time it starts.
+
+| Task | Console command |
 | --- | --- |
-| `login` | Sign in to the default Codex CLI account |
-| `login Work` | Add or sign back in to the account named `Work` |
-| `login Personal` | Add a separate account named `Personal` |
+| Sign in to the default account | `login` |
+| Add an account | `login NewName` |
+| Sign back in to a saved account | `login ExistingName` |
 
-Give each account a distinct name. Use 1–32 letters, digits, hyphens or underscores. The monitor loads your saved accounts the next time it starts.
+Names can contain 1–32 letters, digits, hyphens or underscores. Avoid Windows reserved names. The dashboard follows your browser language and supports English and Chinese.
 
-## Read the dashboard
+## Local data and sign-in
 
-Both columns show **percent remaining**. In the sample screenshot, Work has 7% left in the five-hour window and 21% left in the weekly window.
+- **Local server.** The dashboard listens on `127.0.0.1` and picks an available port at startup. The EXE includes all web assets. The dashboard masks email addresses.
+- **Quota checks.** Codex CLI connects to the service. The monitor calls `account/rateLimits/read`, identifies the 300-minute and 10,080-minute windows and calculates how much remains. [Codex App Server](https://developers.openai.com/codex/app-server/)
+- **Account storage.** The default account uses your current CLI login. Each additional account has its own `CODEX_HOME` at `%LOCALAPPDATA%\EasyCodexMonitor\accounts\<name>`. Codex manages the credentials. [Codex authentication](https://developers.openai.com/codex/auth/)
 
-| What you see | What it means or how to fix it |
-| --- | --- |
-| `0%` | The account has used its entire allowance for this window. Balances at or below 10% appear in red. |
-| `—` | Codex didn't report that window. A weekly-only account still shows its weekly balance. |
-| Login prompt or failed check | Check your connection. If the login expired, use `login` or `login Name` with the original name, then refresh. |
-| Browser didn't open | Keep the console running and paste the `http://127.0.0.1:port/` address printed at the top into your browser. |
-
-## Local data
-
-The server listens only on `127.0.0.1` and chooses an available port at startup. It serves all dashboard assets locally and masks email addresses. EasyCodexMonitor queries `account/rateLimits/read` through Codex CLI. Codex manages sign-in credentials. Quota checks require a ChatGPT login. [Codex App Server](https://developers.openai.com/codex/app-server/) · [Authentication](https://developers.openai.com/codex/auth/)
-
-Each additional account has its own `CODEX_HOME` under `%LOCALAPPDATA%\EasyCodexMonitor\accounts\<name>`. To hide one temporarily, close the monitor and rename `.monitor-ready` in that directory to `.monitor-hidden`. Restore the original filename to show it again.
+## Common questions
 
 <details>
-<summary><strong>Build for Windows x64</strong></summary>
+<summary><strong>The browser didn't open or the dashboard went offline. How do I reconnect?</strong></summary>
 
-Install [Go 1.23 or later](https://go.dev/dl/) on Windows x64 and run these commands from the repository root. The generation step downloads a pinned version of [go-winres](https://github.com/tc-hib/go-winres) to embed the application icon and version information.
+Check that the console is still running. Paste the `http://127.0.0.1:port/` address at the top of the console into your browser. After a restart, use the address from the new window.
+
+</details>
+
+<details>
+<summary><strong>What if the app can't find Codex CLI or one account fails to load?</strong></summary>
+
+Run `codex --version` in PowerShell to check the CLI. Restart the monitor after installing or updating it. If only one account fails, check your connection and sign-in status. For an expired login, type `login` or `login ExistingName` in the monitor console, then click **Refresh all**.
+
+</details>
+
+<details>
+<summary><strong>How do I temporarily hide an additional account?</strong></summary>
+
+Close the monitor and rename the empty `.monitor-ready` file in that account's directory to `.monitor-hidden`. Restore the original filename and reopen the app to show the account again.
+
+</details>
+
+<details>
+<summary><strong>How do I build the Windows x64 executable?</strong></summary>
+
+Install [Go 1.23 or later](https://go.dev/dl/) and run these commands from the repository root. The generation step downloads a pinned version of [go-winres](https://github.com/tc-hib/go-winres) to embed the icon and version information.
 
 ```powershell
 go test ./...
@@ -63,6 +88,12 @@ go generate .
 go build -trimpath -buildvcs=false -ldflags="-s -w" -o dist/EasyCodexMonitor.exe .
 ```
 
-The output file, `dist\EasyCodexMonitor.exe`, includes the dashboard assets. To open the URL yourself during development, run `.\dist\EasyCodexMonitor.exe --no-browser`.
+To open the URL yourself, run `.\dist\EasyCodexMonitor.exe --no-browser` and copy the address from the console.
 
 </details>
+
+## Contribute
+
+[Report a bug](https://github.com/Tegasus9/EasyCodexMonitor/issues/new?template=bug.yml), [suggest an improvement](https://github.com/Tegasus9/EasyCodexMonitor/issues/new?template=idea.yml) or [contribute code](.github/CONTRIBUTING.md) in English or Chinese. Remove personal information from screenshots before sharing them.
+
+Licensed under the [GNU General Public License, version 3](LICENSE) (`GPL-3.0-only`).
