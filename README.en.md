@@ -7,7 +7,7 @@
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-058574"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/Tegasus9/EasyCodexMonitor/releases/latest/download/EasyCodexMonitor.exe"><strong>Download for Windows x64</strong></a>
+  <a href="https://github.com/Tegasus9/EasyCodexMonitor/releases/download/v1.3.0/EasyCodexMonitor-v1.3.0.exe"><strong>Download v1.3.0 for Windows x64</strong></a>
   &nbsp; · &nbsp;
   <a href="https://github.com/Tegasus9/EasyCodexMonitor/releases/latest">Release notes</a>
   &nbsp; · &nbsp;
@@ -16,7 +16,7 @@
   <a href="README.md">简体中文</a>
 </p>
 
-Double-click `EasyCodexMonitor.exe` to see the **five-hour and weekly quotas** left on each Codex account and **when each window resets**. Click **Add account** to sign in to another account or **Refresh all** to update every balance.
+Double-click the downloaded EXE to see the **five-hour and weekly quotas** left on each Codex account and **when each window resets**. Click **Add account** to sign in to another account or **Refresh all** to update every balance.
 
 ![Four sample accounts with five-hour and weekly balances. Work has 7% left in the five-hour window.](docs/dashboard-en.png)
 
@@ -28,7 +28,7 @@ The countdown under each bar updates every second. Hover over it for the exact r
 
 You'll need Windows x64 and [Codex CLI](https://developers.openai.com/codex/cli/). Quota checks require a ChatGPT login. An API key alone cannot report subscription quotas.
 
-1. [Download EasyCodexMonitor.exe](https://github.com/Tegasus9/EasyCodexMonitor/releases/latest/download/EasyCodexMonitor.exe) and double-click it. Keep the console open while you use the dashboard.
+1. Under **Assets** on the [latest release](https://github.com/Tegasus9/EasyCodexMonitor/releases/latest), download the versioned EXE (for example, `EasyCodexMonitor-v1.3.0.exe`) and double-click it. Keep the console open while you use the dashboard.
 2. If you're signed in to Codex CLI, your default account appears automatically. If prompted, type `login` in the **EasyCodexMonitor console**, press Enter and sign in through your browser.
 3. Click **Refresh all** to update the balances. Press `Ctrl+C` in the console to stop the server.
 

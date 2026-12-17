@@ -7,7 +7,7 @@
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-058574"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/Tegasus9/EasyCodexMonitor/releases/latest/download/EasyCodexMonitor.exe"><strong>下载 Windows x64 版</strong></a>
+  <a href="https://github.com/Tegasus9/EasyCodexMonitor/releases/download/v1.3.0/EasyCodexMonitor-v1.3.0.exe"><strong>下载 Windows x64 版 v1.3.0</strong></a>
   &nbsp; · &nbsp;
   <a href="https://github.com/Tegasus9/EasyCodexMonitor/releases/latest">发行说明</a>
   &nbsp; · &nbsp;
@@ -16,7 +16,7 @@
   <a href="README.en.md">English</a>
 </p>
 
-双击 `EasyCodexMonitor.exe`，在默认浏览器里查看多个 Codex 账号的 **5 小时和每周剩余额度**，以及各自的**重置倒计时**。点击 **添加账号** 登录其他账号，点击 **全部刷新** 更新所有余额。
+双击下载的 EXE，在默认浏览器里查看多个 Codex 账号的 **5 小时和每周剩余额度**，以及各自的**重置倒计时**。点击 **添加账号** 登录其他账号，点击 **全部刷新** 更新所有余额。
 
 ![四个示例账号的剩余额度，Work 账号的 5 小时额度降至 7% 时标红](docs/dashboard-zh.png)
 
@@ -28,7 +28,7 @@
 
 需要 Windows x64 和 [Codex CLI](https://developers.openai.com/codex/cli/)。额度查询使用 ChatGPT 登录，只有 API Key 的账号无法查询订阅额度。
 
-1. [下载 EasyCodexMonitor.exe](https://github.com/Tegasus9/EasyCodexMonitor/releases/latest/download/EasyCodexMonitor.exe)，双击运行。保留弹出的命令行窗口，浏览器会自动打开。
+1. 在[最新版本](https://github.com/Tegasus9/EasyCodexMonitor/releases/latest)的 **Assets** 中下载带版本号的 EXE（例如 `EasyCodexMonitor-v1.3.0.exe`），双击运行。保留弹出的命令行窗口，浏览器会自动打开。
 2. 已登录 Codex CLI 的默认账号会直接显示。如果页面提示登录，在 **EasyCodexMonitor 窗口**输入 `login`，按回车，在浏览器中完成登录。
 3. 点击 **全部刷新** 查看最新余额。用完后，在命令行窗口按 `Ctrl+C` 关闭服务。
 
