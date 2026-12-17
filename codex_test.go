@@ -36,6 +36,44 @@ func TestAccountRead(t *testing.T) {
 	}
 }
 
+func TestLoginLink(t *testing.T) {
+	const link = "https://auth.openai.com/oauth/authorize?example=1&test=2"
+	for _, tc := range []struct {
+		name, url, result string
+		sent, success     bool
+	}{
+		{"valid", link, "true", true, true},
+		{"failed", link, "false", true, false},
+		{"unrelated completion only", link, "", true, false},
+		{"insecure", "http://chatgpt.com/login", "true", false, false},
+		{"other host", "https://auth.openai.com.example.org/", "true", false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			responses := `{"id":1,"result":{}}
+{"id":2,"result":{"type":"chatgpt","loginId":"current","authUrl":"` + tc.url + `"}}
+{"method":"account/login/completed","params":{"loginId":"other","success":true}}
+{"method":"account/updated","params":{"loginId":"current","success":true}}
+`
+			if tc.result != "" {
+				responses += `{"method":"account/login/completed","params":{"loginId":"current","success":` + tc.result + `}}`
+			}
+			var requests strings.Builder
+			client := appServer{&requests, bufio.NewScanner(strings.NewReader(responses))}
+			var sent bool
+			err := client.loginLink(func(got string) error {
+				if sent || got != tc.url {
+					t.Fatal("unexpected link")
+				}
+				sent = true
+				return nil
+			})
+			if sent != tc.sent || (err == nil) != tc.success || !strings.Contains(requests.String(), "account/login/start") {
+				t.Fatalf("sent=%v err=%v", sent, err)
+			}
+		})
+	}
+}
+
 func TestMaskEmail(t *testing.T) {
 	for email, want := range map[string]string{
 		"alexander@example.com": "alex***@example.com",

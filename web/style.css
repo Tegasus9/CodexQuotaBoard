@@ -139,6 +139,12 @@ dialog input {
 dialog input:focus { outline: 3px solid #5665ec24; border-color: var(--blue); }
 dialog p { font-size: 14px; line-height: 1.6; margin-top: 12px; color: #51607a; }
 #loginStatus { color: #4252be; }
+#loginLink { font-size: 14px; }
+#addForm .actions { gap: 8px; }
+#addForm button { padding-inline: 14px; min-width: 0; white-space: nowrap; }
+#copyLogin { color: #4051b4; background: #edf1ff; box-shadow: none; }
+#copyLogin:hover:enabled { background: #e1e7ff; }
+#copyLogin:disabled { color: #68759b; }
 #loginStatus.error, #removeStatus, #renameStatus { color: #ae3830; }
 #renameHelp { overflow-wrap: anywhere; }
 dialog .actions { margin-top: 24px; justify-content: flex-end; }
@@ -383,6 +389,8 @@ tbody tr:hover { background: #fafbff; }
 }
 
 @media (max-width: 480px) {
+  #addForm .actions { display: grid; grid-template-columns: 1fr 1fr; }
+  #copyLogin { grid-row: 1; grid-column: 1 / -1; }
   :root { --gutter: 16px; }
   .connection { font-size: 0; gap: 0; margin-right: 4px; }
   :lang(en) h1 { font-size: 22px; }

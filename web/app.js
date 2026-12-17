@@ -18,7 +18,11 @@ const labels = zh ? {
   restoreTitle: '恢复已移除的账号', restore: '恢复', monitorFailed: '更新监控列表失败，请刷新后重试。',
   empty: '当前没有监控的账号。点击“添加账号”即可添加或恢复。',
   add: '添加账号', alias: '账号别名', signIn: '前往登录', cancel: '取消',
-  help: '为新账号起个名字，然后在打开的 ChatGPT 页面中选择要添加的账号。',
+  help: '可直接登录，也可复制链接到本机其他浏览器登录。',
+  copyLogin: '复制登录链接', preparing: '正在生成登录链接…',
+  copied: '链接已复制。请保持面板打开，在本机浏览器中完成登录。链接 5 分钟内有效，请勿分享。',
+  manualCopy: '无法自动复制，请按 Ctrl+C 复制下方链接，在本机浏览器中打开。',
+  linkFailed: '登录链接不可用，请重试或选择“前往登录”。',
   pending: '等待登录…', waitingLogin: '请在浏览器完成登录，成功后面板会自动刷新。',
   invalidName: '请使用 1–32 个字母、汉字、数字、短横线或下划线，避开 Windows 保留名。',
   duplicate: '这个别名已被占用，请换一个。', busy: '已有登录正在进行，请完成后再试。',
@@ -50,7 +54,11 @@ const labels = zh ? {
   restoreTitle: 'Restore removed accounts', restore: 'Restore', monitorFailed: 'Could not update the list. Refresh and try again.',
   empty: 'No accounts are being monitored. Choose Add account to add or restore one.',
   add: 'Add account', alias: 'Account name', signIn: 'Sign in', cancel: 'Cancel',
-  help: 'Name this account, then select the account to add on the ChatGPT sign-in page.',
+  help: 'Name the account, then sign in or copy the link to use another browser on this computer.',
+  copyLogin: 'Copy sign-in link', preparing: 'Creating sign-in link…',
+  copied: 'Link copied. Keep this dialog open and sign in on this computer within 5 minutes. Keep the link private.',
+  manualCopy: 'Automatic copy failed. Press Ctrl+C to copy the link below and open it on this computer.',
+  linkFailed: 'Sign-in link unavailable. Try again or choose Sign in.',
   pending: 'Signing in…', waitingLogin: 'Finish signing in through your browser. The dashboard will refresh automatically.',
   invalidName: 'Use 1–32 letters, digits, hyphens or underscores. Avoid Windows reserved names.',
   duplicate: 'That name is taken. Choose another.', busy: 'Finish the current sign-in first.',
@@ -275,6 +283,8 @@ async function refresh() {
 const dialog = byId('accountDialog');
 const alias = byId('alias');
 const signIn = byId('signIn');
+const copyLogin = byId('copyLogin');
+const loginLink = byId('loginLink');
 const statusText = byId('loginStatus');
 let loginRequest;
 const removeDialog = byId('removeDialog');
@@ -400,6 +410,8 @@ byId('aliasLabel').textContent = labels.alias;
 byId('loginHelp').textContent = labels.help;
 byId('cancelLogin').textContent = labels.cancel;
 signIn.textContent = labels.signIn;
+copyLogin.textContent = labels.copyLogin;
+loginLink.setAttribute('aria-label', labels.copyLogin);
 
 byId('add').addEventListener('click', () => openLogin());
 function openLogin(email) {
@@ -431,8 +443,58 @@ function validName(name) {
   return /^[\p{L}\p{Nd}_-]{1,32}$/u.test(name);
 }
 
-byId('addForm').addEventListener('submit', async event => {
+async function copyLink(request) {
+  copyLogin.disabled = true;
+  try {
+    await navigator.clipboard.writeText(loginLink.value);
+    if (loginRequest !== request || request.signal.aborted) return;
+    loginLink.hidden = true;
+    statusText.textContent = labels.copied;
+  } catch {
+    if (loginRequest !== request || request.signal.aborted) return;
+    statusText.textContent = labels.manualCopy;
+    loginLink.hidden = false;
+    loginLink.focus();
+    loginLink.select();
+  } finally {
+    if (loginRequest === request) copyLogin.disabled = false;
+  }
+}
+
+async function waitForLogin(response, request) {
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = '';
+  while (true) {
+    const { value, done } = await reader.read();
+    request.signal.throwIfAborted();
+    if (done) return 'loginFailed';
+    buffer += value;
+    const lines = buffer.split('\n');
+    buffer = lines.pop();
+    for (const line of lines) {
+      const message = JSON.parse(line);
+      if (message.status) return message.status;
+      if (message.url) {
+        loginLink.value = message.url;
+        signIn.disabled = false;
+        signIn.textContent = labels.signIn;
+        copyLink(request);
+      }
+    }
+  }
+}
+
+copyLogin.addEventListener('click', () => {
+  if (loginLink.value) copyLink(loginRequest);
+  else startLogin(true);
+});
+byId('addForm').addEventListener('submit', event => {
   event.preventDefault();
+  if (loginLink.value) window.open(loginLink.value, '_blank', 'noopener,noreferrer');
+  else startLogin(false);
+});
+
+async function startLogin(copy) {
   if (loginRequest || updating) return;
   const name = alias.value.trim();
   if (!validName(name)) {
@@ -443,20 +505,28 @@ byId('addForm').addEventListener('submit', async event => {
   }
   loginRequest = new AbortController();
   byId('restorePanel').hidden = true;
-  signIn.disabled = alias.disabled = true;
+  copyLogin.disabled = signIn.disabled = alias.disabled = true;
   signIn.textContent = labels.pending;
   statusText.className = '';
-  statusText.textContent = labels.waitingLogin;
+  statusText.textContent = copy ? labels.preparing : labels.waitingLogin;
   try {
     const response = await fetch('/api/accounts', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name }), signal: loginRequest.signal
+      body: JSON.stringify({ name, copyLink: copy }), signal: loginRequest.signal
     });
     if (!response.ok) {
       const reason = (await response.text()).trim();
       statusText.className = 'error';
-      statusText.textContent = labels[reason] || labels.loginFailed;
+      statusText.textContent = copy && reason === 'loginFailed' ? labels.linkFailed : labels[reason] || labels.loginFailed;
       return;
+    }
+    if (copy) {
+      const result = await waitForLogin(response, loginRequest);
+      if (result !== 'success') {
+        statusText.className = 'error';
+        statusText.textContent = labels[result] || labels.loginFailed;
+        return;
+      }
     }
     listVersion++;
     dialog.close();
@@ -467,13 +537,16 @@ byId('addForm').addEventListener('submit', async event => {
       statusText.textContent = labels.disconnected;
     }
   } finally {
+    loginRequest.abort();
+    loginLink.value = '';
+    loginLink.hidden = true;
     loginRequest = null;
     byId('restorePanel').hidden = hiddenAccounts.length === 0;
-    signIn.disabled = alias.disabled = false;
+    copyLogin.disabled = signIn.disabled = alias.disabled = false;
     signIn.textContent = labels.signIn;
     if (dialog.open) alias.focus();
   }
-});
+}
 
 button.addEventListener('click', refresh);
 setInterval(tick, 1000);

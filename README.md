@@ -7,7 +7,7 @@
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-058574"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/Tegasus9/CodexQuotaBoard/releases/download/v1.4.0/CodexQuotaBoard-v1.4.0.exe"><strong>下载 Windows x64 版 v1.4.0</strong></a>
+  <a href="https://github.com/Tegasus9/CodexQuotaBoard/releases/download/v1.5.0/CodexQuotaBoard-v1.5.0.exe"><strong>下载 Windows x64 版 v1.5.0</strong></a>
   &nbsp; · &nbsp;
   <a href="https://github.com/Tegasus9/CodexQuotaBoard/releases/latest">发行说明</a>
   &nbsp; · &nbsp;
@@ -30,15 +30,17 @@
 
 需要 Windows x64 和 [Codex CLI](https://developers.openai.com/codex/cli/)。额度查询使用 ChatGPT 登录，只有 API Key 的账号无法查询订阅额度。
 
-1. 在[最新版本](https://github.com/Tegasus9/CodexQuotaBoard/releases/latest)的 **Assets** 中下载带版本号的 EXE（例如 `CodexQuotaBoard-v1.4.0.exe`），双击运行。保留弹出的命令行窗口，浏览器会自动打开。
+1. 在[最新版本](https://github.com/Tegasus9/CodexQuotaBoard/releases/latest)的 **Assets** 中下载带版本号的 EXE（例如 `CodexQuotaBoard-v1.5.0.exe`），双击运行。保留弹出的命令行窗口，浏览器会自动打开。
 2. 已登录 Codex CLI 的默认账号会直接显示。如果页面提示登录，在 **CodexQuotaBoard 窗口**输入 `login`，按回车，在浏览器中完成登录。
 3. 点击 **全部刷新** 查看最新余额。用完后，在命令行窗口按 `Ctrl+C` 关闭服务。
 
 ## 添加其他账号
 
 1. 点击页面右上角的 **添加账号**。保留自动建议的别名（如 `账号2`），或改成 `Work` 等容易辨认的名字。
-2. 点击 **前往登录**，在打开的 ChatGPT 页面中选择要添加的账号。
+2. 点击 **前往登录**，或点击 **复制登录链接**，在本机其他浏览器或无痕窗口中粘贴并打开链接。复制时不会自动打开浏览器。若浏览器禁止自动复制，按 `Ctrl+C` 复制面板中已选中的链接。
 3. 完成登录后，面板会自动刷新。依次添加其余账号，下次打开时会自动载入。
+
+请保持添加账号面板打开，在 5 分钟内完成登录。等待期间可以重复复制同一链接。取消或超时后请重新生成链接。请勿将链接分享给他人。
 
 别名支持 1–32 个字母、汉字、数字、短横线或下划线，避开 Windows 保留名。每个账号使用不同的别名。页面跟随浏览器语言显示中文或英文。
 

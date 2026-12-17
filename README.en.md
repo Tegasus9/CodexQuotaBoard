@@ -7,7 +7,7 @@
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-058574"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/Tegasus9/CodexQuotaBoard/releases/download/v1.4.0/CodexQuotaBoard-v1.4.0.exe"><strong>Download v1.4.0 for Windows x64</strong></a>
+  <a href="https://github.com/Tegasus9/CodexQuotaBoard/releases/download/v1.5.0/CodexQuotaBoard-v1.5.0.exe"><strong>Download v1.5.0 for Windows x64</strong></a>
   &nbsp; · &nbsp;
   <a href="https://github.com/Tegasus9/CodexQuotaBoard/releases/latest">Release notes</a>
   &nbsp; · &nbsp;
@@ -30,15 +30,17 @@ The countdown under each bar updates every second. Hover over it for the exact r
 
 You'll need Windows x64 and [Codex CLI](https://developers.openai.com/codex/cli/). Quota checks require a ChatGPT login. An API key alone cannot report subscription quotas.
 
-1. Under **Assets** on the [latest release](https://github.com/Tegasus9/CodexQuotaBoard/releases/latest), download the versioned EXE (for example, `CodexQuotaBoard-v1.4.0.exe`) and double-click it. Keep the console open while you use the dashboard.
+1. Under **Assets** on the [latest release](https://github.com/Tegasus9/CodexQuotaBoard/releases/latest), download the versioned EXE (for example, `CodexQuotaBoard-v1.5.0.exe`) and double-click it. Keep the console open while you use the dashboard.
 2. If you're signed in to Codex CLI, your default account appears automatically. If prompted, type `login` in the **CodexQuotaBoard console**, press Enter and sign in through your browser.
 3. Click **Refresh all** to update the balances. Press `Ctrl+C` in the console to stop the server.
 
 ## Add another account
 
 1. Click **Add account** on the dashboard. Keep the suggested name (such as `Account2`) or choose a name like `Work`.
-2. Click **Sign in** and select the account you want to add on the ChatGPT page.
+2. Click **Sign in** or choose **Copy sign-in link** to open the link yourself in another browser or private window on this computer. If the browser blocks clipboard access, press `Ctrl+C` to copy the selected link.
 3. The dashboard refreshes automatically after sign-in. Repeat for each remaining account. Saved accounts load on the next launch.
+
+Keep the dialog open and sign in within 5 minutes. You can copy the same link again while waiting. After cancellation or timeout, generate a new link. Keep the link private.
 
 Choose a distinct name for each account. Use 1–32 letters, digits, hyphens or underscores. Avoid Windows reserved names. The dashboard follows your browser language and supports English and Chinese.
 

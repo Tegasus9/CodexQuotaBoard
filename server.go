@@ -90,7 +90,7 @@ type refresh struct {
 }
 
 // Concurrent tabs share an in-flight read. The next click always queries Codex.
-func dashboard(host string, load func() snapshot, add func(context.Context, string) error, setMonitored func(string, bool) error, rename func(string, string) error) http.Handler {
+func dashboard(host string, load func() snapshot, add func(context.Context, string, func(string) error) error, setMonitored func(string, bool) error, rename func(string, string) error) http.Handler {
 	var mu sync.Mutex
 	var active *refresh
 	invalidate := func() {
@@ -150,7 +150,10 @@ func dashboard(host string, load func() snapshot, add func(context.Context, stri
 		}
 	})
 	mux.HandleFunc("POST /api/accounts", func(w http.ResponseWriter, r *http.Request) {
-		var request struct{ Name string }
+		var request struct {
+			Name     string
+			CopyLink bool
+		}
 		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1024))
 		if err != nil || json.Unmarshal(body, &request) != nil || !validName(request.Name) {
 			http.Error(w, "invalidName", http.StatusBadRequest)
@@ -158,7 +161,32 @@ func dashboard(host string, load func() snapshot, add func(context.Context, stri
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Minute)
 		defer cancel()
-		err = add(ctx, request.Name)
+		// Stream the link only to the requesting tab. Disconnecting cancels
+		// the same request and its CLI process, just like ordinary sign-in.
+		var sendLink func(string) error
+		streaming := false
+		if request.CopyLink {
+			sendLink = func(link string) error {
+				streaming = true
+				w.Header().Set("Content-Type", "application/x-ndjson")
+				if err := json.NewEncoder(w).Encode(map[string]string{"url": link}); err != nil {
+					return err
+				}
+				return http.NewResponseController(w).Flush()
+			}
+		}
+		err = add(ctx, request.Name, sendLink)
+		if streaming {
+			status := "loginFailed"
+			if err == nil {
+				invalidate()
+				status = "success"
+			} else if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				status = "loginTimeout"
+			}
+			json.NewEncoder(w).Encode(map[string]string{"status": status})
+			return
+		}
 		switch {
 		case err == nil:
 			invalidate()

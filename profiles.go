@@ -75,8 +75,8 @@ type loginManager struct {
 	revision uint64
 }
 
-func (m *loginManager) add(ctx context.Context, name string) error {
-	return m.login(ctx, name, true)
+func (m *loginManager) add(ctx context.Context, name string, sendLink func(string) error) error {
+	return m.login(ctx, name, true, sendLink)
 }
 
 // A legacy or unreadable profile may have no identity in the book yet.
@@ -171,7 +171,7 @@ func (m *loginManager) setMonitored(name string, enabled bool) error {
 	return os.Rename(from, to)
 }
 
-func (m *loginManager) login(ctx context.Context, name string, addOnly bool) error {
+func (m *loginManager) login(ctx context.Context, name string, addOnly bool, sendLink func(string) error) error {
 	if !m.mu.TryLock() {
 		return errLoginBusy
 	}
@@ -201,13 +201,20 @@ func (m *loginManager) login(ctx context.Context, name string, addOnly bool) err
 			return err
 		}
 	}
-	cmd := account.command(ctx, cli, "login")
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	if !addOnly {
-		cmd.Stdin = os.Stdin
-	}
-	if err := cmd.Run(); err != nil {
-		return errors.New("登录未完成，请重试 / Login incomplete. Please try again.")
+	if sendLink != nil {
+		cmd := account.command(ctx, cli, "app-server")
+		if err := runAppServer(cmd, func(s appServer) error { return s.loginLink(sendLink) }); err != nil {
+			return err
+		}
+	} else {
+		cmd := account.command(ctx, cli, "login")
+		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+		if !addOnly {
+			cmd.Stdin = os.Stdin
+		}
+		if err := cmd.Run(); err != nil {
+			return errors.New("登录未完成，请重试 / Login incomplete. Please try again.")
+		}
 	}
 	m.state.Lock()
 	defer m.state.Unlock()
@@ -259,7 +266,7 @@ func console(ctx context.Context, logins *loginManager) {
 		if len(args) == 2 {
 			name = args[1]
 		}
-		if err := logins.login(ctx, name, false); err != nil {
+		if err := logins.login(ctx, name, false, nil); err != nil {
 			fmt.Println(" ", err)
 		} else {
 			fmt.Println("  登录成功，请在浏览器点击「全部刷新」/ Signed in. Click Refresh all in the browser.")

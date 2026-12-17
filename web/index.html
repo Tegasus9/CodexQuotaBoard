@@ -54,8 +54,10 @@
       <input id="alias" name="name" required autocomplete="off" autofocus aria-describedby="loginHelp">
       <p id="loginHelp"></p>
       <p id="loginStatus" role="status"></p>
+      <input id="loginLink" type="text" readonly hidden autocomplete="off" spellcheck="false" aria-describedby="loginStatus">
       <div class="actions">
         <button id="cancelLogin" type="button"></button>
+        <button id="copyLogin" type="button"></button>
         <button id="signIn" type="submit"></button>
       </div>
     </form>

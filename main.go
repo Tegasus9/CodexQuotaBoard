@@ -1,6 +1,6 @@
 package main
 
-//go:generate go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --icon web/mark.png --product-name CodexQuotaBoard --file-version 1.4.0 --product-version 1.4.0
+//go:generate go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --icon web/mark.png --product-name CodexQuotaBoard --file-version 1.5.0 --product-version 1.5.0
 
 import (
 	"bufio"

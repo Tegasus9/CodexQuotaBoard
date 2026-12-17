@@ -46,7 +46,10 @@ func TestDashboardRefresh(t *testing.T) {
 func TestAddAccount(t *testing.T) {
 	const origin = "http://127.0.0.1:12345"
 	var added []string
-	handler := dashboard("127.0.0.1:12345", nil, func(ctx context.Context, name string) error {
+	handler := dashboard("127.0.0.1:12345", nil, func(ctx context.Context, name string, sendLink func(string) error) error {
+		if sendLink != nil {
+			t.Fatal("normal sign-in requested a link")
+		}
 		added = append(added, name)
 		if name == "Work" {
 			return errDuplicate
@@ -74,6 +77,45 @@ func TestAddAccount(t *testing.T) {
 	}
 	if strings.Join(added, ",") != "Work,账号2" {
 		t.Fatalf("unexpected login attempts: %v", added)
+	}
+}
+
+func TestCopyLoginLink(t *testing.T) {
+	const host = "127.0.0.1:12345"
+	const origin = "http://" + host
+	for _, tc := range []struct {
+		origin string
+		err    error
+		code   int
+		want   string
+	}{
+		{"https://example.org", nil, 403, "Forbidden\n"},
+		{origin, nil, 200, "{\"status\":\"success\"}\n"},
+		{origin, errLogin, 200, "{\"status\":\"loginFailed\"}\n"},
+	} {
+		w := httptest.NewRecorder()
+		handler := dashboard(host, nil, func(ctx context.Context, name string, send func(string) error) error {
+			if tc.code != 200 || name != "Test" || send == nil {
+				t.Fatal("unexpected link request")
+			}
+			if err := send("https://chatgpt.com/example"); err != nil || !w.Flushed {
+				t.Fatal("link not delivered before login completion")
+			}
+			return tc.err
+		}, nil, nil)
+		req := httptest.NewRequest("POST", origin+"/api/accounts", strings.NewReader(`{"name":"Test","copyLink":true}`))
+		req.Header.Set("Origin", tc.origin)
+		handler.ServeHTTP(w, req)
+		want := tc.want
+		if tc.code == 200 {
+			if w.Header().Get("Cache-Control") != "no-store" {
+				t.Fatal("link could be cached")
+			}
+			want = `{"url":"https://chatgpt.com/example"}` + "\n" + want
+		}
+		if w.Code != tc.code || w.Body.String() != want {
+			t.Errorf("unexpected response: %d %q", w.Code, w.Body.String())
+		}
 	}
 }
 

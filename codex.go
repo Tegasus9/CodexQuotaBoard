@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -173,14 +174,55 @@ func (s appServer) call(id int, method string, params any, result any) error {
 	return io.ErrUnexpectedEOF
 }
 
-func (s appServer) read(b *balance, book accountBook) error {
+func (s appServer) initialize() error {
 	params := map[string]any{"clientInfo": map[string]string{
-		"name": "codex_quota_board", "title": "CodexQuotaBoard", "version": "1.4.0",
+		"name": "codex_quota_board", "title": "CodexQuotaBoard", "version": "1.5.0",
 	}}
 	if err := s.call(1, "initialize", params, nil); err != nil {
 		return err
 	}
-	if _, err := fmt.Fprintln(s.in, `{"method":"initialized"}`); err != nil {
+	_, err := fmt.Fprintln(s.in, `{"method":"initialized"}`)
+	return err
+}
+
+// Keep the CLI's local callback alive until this specific login completes.
+func (s appServer) loginLink(send func(string) error) error {
+	if err := s.initialize(); err != nil {
+		return err
+	}
+	var start struct{ Type, LoginID, AuthURL string }
+	if err := s.call(2, "account/login/start", map[string]string{"type": "chatgpt"}, &start); err != nil {
+		return err
+	}
+	u, err := url.Parse(start.AuthURL)
+	if err != nil || start.Type != "chatgpt" || start.LoginID == "" || u.Scheme != "https" || u.User != nil ||
+		(u.Host != "auth.openai.com" && u.Host != "chatgpt.com") {
+		return errLogin
+	}
+	if err := send(start.AuthURL); err != nil {
+		return err
+	}
+	for s.out.Scan() {
+		var event struct {
+			Method string
+			Params struct {
+				LoginID string
+				Success bool
+			}
+		}
+		if json.Unmarshal(s.out.Bytes(), &event) != nil || event.Method != "account/login/completed" || event.Params.LoginID != start.LoginID {
+			continue
+		}
+		if !event.Params.Success {
+			return errLogin
+		}
+		return nil
+	}
+	return io.ErrUnexpectedEOF
+}
+
+func (s appServer) read(b *balance, book accountBook) error {
+	if err := s.initialize(); err != nil {
 		return err
 	}
 	var identity struct {
@@ -230,7 +272,7 @@ func readBalance(ctx context.Context, cli string, p profile, book accountBook) b
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
 	cmd := p.command(ctx, cli, "app-server")
-	err := runAppServer(cmd, &b, book)
+	err := runAppServer(cmd, func(s appServer) error { return s.read(&b, book) })
 	switch {
 	case err == nil:
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
@@ -243,7 +285,7 @@ func readBalance(ctx context.Context, cli string, p profile, book accountBook) b
 	return b
 }
 
-func runAppServer(cmd *exec.Cmd, b *balance, book accountBook) error {
+func runAppServer(cmd *exec.Cmd, run func(appServer) error) error {
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return err
@@ -258,7 +300,7 @@ func runAppServer(cmd *exec.Cmd, b *balance, book accountBook) error {
 	}
 	scanner := bufio.NewScanner(out)
 	scanner.Buffer(nil, 4<<20)
-	err = (appServer{in, scanner}).read(b, book)
+	err = run(appServer{in, scanner})
 	in.Close()
 	// Give the CLI a moment to shut down normally after stdin closes.
 	stop := time.AfterFunc(1500*time.Millisecond, func() { cmd.Process.Kill() })
