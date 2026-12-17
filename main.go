@@ -1,6 +1,6 @@
 package main
 
-//go:generate go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --icon web/mark.png --product-name CodexQuotaBoard --file-version 1.5.0 --product-version 1.5.0
+//go:generate go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --icon web/mark.png --product-name CodexQuotaBoard --file-version 1.5.1 --product-version 1.5.1
 
 import (
 	"bufio"
@@ -67,7 +67,7 @@ func run(noBrowser bool) error {
 	defer stop()
 	logins := &loginManager{root: root}
 	server := &http.Server{
-		Handler:           dashboard(host, func() snapshot { return logins.collect(ctx) }, logins.add, logins.setMonitored, logins.rename),
+		Handler:           dashboard(host, func() snapshot { return logins.collect(ctx) }, logins.webLogin, logins.setMonitored, logins.rename),
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       time.Minute,
 	}

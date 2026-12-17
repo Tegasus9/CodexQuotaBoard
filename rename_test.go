@@ -145,3 +145,52 @@ func TestRenameAPI(t *testing.T) {
 		t.Fatal("invalid input reached handler")
 	}
 }
+
+func TestReloginAfterRename(t *testing.T) {
+	m := loginManager{root: t.TempDir()}
+	var book accountBook
+	first := book.refresh(sample("Account5", "alexandra@example.org"), sample("Backup", "alexandra@example.org"), sample("Other", "alexander@example.org"))
+	ref := first.Accounts[0].Ref
+	if err := book.save(m.root); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.rename(ref, "Team-1"); err != nil {
+		t.Fatal(err)
+	}
+	book, err := readBook(m.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, failure := range []string{"login", "timeout", "failed"} {
+		s := book.refresh(balance{Name: "Account5", Error: failure}, balance{Name: "Backup", Error: "login"}, sample("Other", "alexander@example.org"))
+		if len(s.Accounts) != 2 || s.Accounts[0].Ref != ref || s.Accounts[0].DisplayName != "Team-1" || s.Accounts[0].Error != failure {
+			t.Fatal(s)
+		}
+	}
+	for target, want := range map[string]string{ref: "Account5", "team-1": "Account5", "ACCOUNT5": "Account5", "backup": "Backup", "New": "New"} {
+		if got, err := book.loginAlias(target); err != nil || got != want {
+			t.Errorf("loginAlias(%q) = %q, %v, want %q", target, got, err, want)
+		}
+	}
+	recovered := book.refresh(sample("Account5", "alexandra@example.org"), sample("Backup", "alexandra@example.org"), sample("Other", "alexander@example.org"))
+	if len(recovered.Accounts) != 2 || recovered.Accounts[0].Ref != ref || recovered.Accounts[0].DisplayName != "Team-1" || recovered.Accounts[0].FiveHour == nil {
+		t.Fatal(recovered)
+	}
+}
+
+func TestReloginRejectsUnavailableProfiles(t *testing.T) {
+	var book accountBook
+	s := book.refresh(sample("", "default@example.org"), sample("Work", "team@example.org"))
+	book[0].DisplayName = "DefaultName"
+	book[1].Hidden = true
+	for _, target := range []string{s.Accounts[0].Ref, "DefaultName", s.Accounts[1].Ref, "@" + strings.Repeat("0", 32)} {
+		if _, err := book.loginAlias(target); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("unexpected target %q: %v", target, err)
+		}
+	}
+	book[1].Hidden = false
+	book[1].Aliases[0] = "../outside"
+	if _, err := book.loginAlias(s.Accounts[1].Ref); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("invalid stored alias accepted")
+	}
+}

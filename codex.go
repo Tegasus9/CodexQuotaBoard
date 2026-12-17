@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -136,6 +137,9 @@ type appServer struct {
 
 var errLogin = errors.New("sign in required")
 
+// A request ID or port containing 401 is not an authentication failure.
+var unauthorizedStatus = regexp.MustCompile(`\b401\b`)
+
 // Ignore asynchronous notifications and only decode the requested response.
 // Raw server messages can contain private details, so don't forward them.
 func (s appServer) call(id int, method string, params any, result any) error {
@@ -158,7 +162,7 @@ func (s appServer) call(id int, method string, params any, result any) error {
 		}
 		if reply.Error != nil {
 			msg := strings.ToLower(reply.Error.Message)
-			if strings.Contains(msg, "401") || strings.Contains(msg, "unauthorized") || strings.Contains(msg, "sign in") || strings.Contains(msg, "log in") {
+			if unauthorizedStatus.MatchString(msg) || strings.Contains(msg, "unauthorized") || strings.Contains(msg, "sign in") || strings.Contains(msg, "log in") {
 				return errLogin
 			}
 			return errors.New("codex request failed")
@@ -176,7 +180,7 @@ func (s appServer) call(id int, method string, params any, result any) error {
 
 func (s appServer) initialize() error {
 	params := map[string]any{"clientInfo": map[string]string{
-		"name": "codex_quota_board", "title": "CodexQuotaBoard", "version": "1.5.0",
+		"name": "codex_quota_board", "title": "CodexQuotaBoard", "version": "1.5.1",
 	}}
 	if err := s.call(1, "initialize", params, nil); err != nil {
 		return err

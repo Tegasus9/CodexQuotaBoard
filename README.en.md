@@ -7,7 +7,7 @@
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-058574"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/Tegasus9/CodexQuotaBoard/releases/download/v1.5.0/CodexQuotaBoard-v1.5.0.exe"><strong>Download v1.5.0 for Windows x64</strong></a>
+  <a href="https://github.com/Tegasus9/CodexQuotaBoard/releases/download/v1.5.1/CodexQuotaBoard-v1.5.1.exe"><strong>Download v1.5.1 for Windows x64</strong></a>
   &nbsp; · &nbsp;
   <a href="https://github.com/Tegasus9/CodexQuotaBoard/releases/latest">Release notes</a>
   &nbsp; · &nbsp;
@@ -30,7 +30,7 @@ The countdown under each bar updates every second. Hover over it for the exact r
 
 You'll need Windows x64 and [Codex CLI](https://developers.openai.com/codex/cli/). Quota checks require a ChatGPT login. An API key alone cannot report subscription quotas.
 
-1. Under **Assets** on the [latest release](https://github.com/Tegasus9/CodexQuotaBoard/releases/latest), download the versioned EXE (for example, `CodexQuotaBoard-v1.5.0.exe`) and double-click it. Keep the console open while you use the dashboard.
+1. Under **Assets** on the [latest release](https://github.com/Tegasus9/CodexQuotaBoard/releases/latest), download the versioned EXE (for example, `CodexQuotaBoard-v1.5.1.exe`) and double-click it. Keep the console open while you use the dashboard.
 2. If you're signed in to Codex CLI, your default account appears automatically. If prompted, type `login` in the **CodexQuotaBoard console**, press Enter and sign in through your browser.
 3. Click **Refresh all** to update the balances. Press `Ctrl+C` in the console to stop the server.
 
@@ -51,7 +51,7 @@ Choose a distinct name for each account. Use 1–32 letters, digits, hyphens or 
 | --- | --- |
 | Sign in to the default account | `login` |
 | Add an account | `login NewName` |
-| Sign back in to a saved account | `login ExistingName` |
+| Sign back in to a separate account | `login DisplayName` or `login OriginalAlias` |
 
 Type the command in the CodexQuotaBoard console. After signing in, click **Refresh all**.
 
@@ -61,7 +61,7 @@ Type the command in the CodexQuotaBoard console. After signing in, click **Refre
 
 Click **Rename** on an account row, enter the new display name and press Enter or click **Save**. You can rename recognized default accounts and separate sign-ins. The name stays with the account across switches, restarts and removal followed by restoration.
 
-Use the same characters as when adding an account. Choose a name that differs from other display names and sign-in aliases. Renaming only affects this dashboard. For example, if you rename `Work` to `Studio`, the console command to sign back in is still `login Work`.
+Use the same characters as when adding an account. Choose a name that differs from other display names and sign-in aliases. Renaming keeps the original sign-in directory. If you rename a separate account from `Work` to `Studio`, both `login Studio` and `login Work` use the same directory. For a default account without a separate sign-in, use `login`.
 
 ## Switch Codex accounts
 
@@ -96,7 +96,7 @@ Check that the console is still running. Paste the `http://127.0.0.1:port/` addr
 <details>
 <summary><strong>What if the app can't find Codex CLI or one account fails to load?</strong></summary>
 
-Run `codex --version` in PowerShell to check the CLI. Restart the monitor after installing or updating it. If only one account fails, check your connection and sign-in status. For an expired login, type `login` or `login ExistingName` in the monitor console, then click **Refresh all**.
+Run `codex --version` in PowerShell to check the CLI. Restart the monitor after installing or updating it. If only one account fails, check your connection and sign-in status. If the row shows **Sign in again**, click it, check the display name and masked email, then choose **Sign in** or **Copy sign-in link**. Select the matching ChatGPT account. The dashboard refreshes automatically. If the row shows a console command, follow the prompt and click **Refresh all** after signing in.
 
 </details>
 

@@ -26,10 +26,12 @@ const labels = zh ? {
   pending: '等待登录…', waitingLogin: '请在浏览器完成登录，成功后面板会自动刷新。',
   invalidName: '请使用 1–32 个字母、汉字、数字、短横线或下划线，避开 Windows 保留名。',
   duplicate: '这个别名已被占用，请换一个。', busy: '已有登录正在进行，请完成后再试。',
-  loginTimeout: '登录超时，请重试。', loginFailed: '添加失败，请检查命令行窗口的提示后重试。',
+  loginTimeout: '登录超时，请重试。', loginFailed: '登录失败，请检查命令行窗口的提示后重试。',
   reset: time => '距重置 ' + time, day: n => n + ' 天 ', due: '已到重置时间，请刷新', noReset: '暂无重置时间',
   missingCLI: '未找到 Codex CLI。请安装后重新打开 CodexQuotaBoard。',
   profiles: '无法读取或保存账号列表，请检查本机文件夹权限。',
+  relogin: '重新登录', needsLogin: '需要重新登录才能查看额度。',
+  reloginHelp: (email, name) => '请在登录页面选择 ' + email + '，完成后面板会自动刷新。也可以在命令行窗口输入 login ' + name + '，登录后点击“全部刷新”。',
   login: cmd => '请在命令行窗口输入 ' + cmd + '，登录后刷新。',
   timeout: '读取超时，请稍后刷新。',
   unsupported: '此登录方式不支持额度查询，请使用 ChatGPT 登录。',
@@ -62,10 +64,12 @@ const labels = zh ? {
   pending: 'Signing in…', waitingLogin: 'Finish signing in through your browser. The dashboard will refresh automatically.',
   invalidName: 'Use 1–32 letters, digits, hyphens or underscores. Avoid Windows reserved names.',
   duplicate: 'That name is taken. Choose another.', busy: 'Finish the current sign-in first.',
-  loginTimeout: 'Sign-in timed out. Try again.', loginFailed: 'Could not add account. Check the console and try again.',
+  loginTimeout: 'Sign-in timed out. Try again.', loginFailed: 'Could not sign in. Check the console and try again.',
   reset: time => 'Resets in ' + time, day: n => n + 'd ', due: 'Reset due. Refresh to check.', noReset: 'Reset time unavailable',
   missingCLI: 'Codex CLI was not found. Install it and reopen CodexQuotaBoard.',
   profiles: 'Could not read or save the account list. Check local folder permissions.',
+  relogin: 'Sign in again', needsLogin: 'Sign in again to check quotas.',
+  reloginHelp: (email, name) => 'Choose ' + email + ' to refresh quotas automatically. Or type login ' + name + ' in the console, sign in and click Refresh all.',
   login: cmd => 'Type ' + cmd + ' in the console, sign in, then refresh.',
   timeout: 'Request timed out. Refresh to try again.',
   unsupported: 'This login cannot report quotas. Sign in with ChatGPT.',
@@ -178,9 +182,19 @@ function row(account, index) {
   const tr = document.createElement('tr');
   tr.append(identity(account, index));
   if (account.error) {
-    const command = ('login ' + account.name).trim();
-    const message = account.error === 'login' ? labels.login(command) : labels[account.error];
-    const cell = element('td', 'issue', message || labels.failed);
+    const cell = element('td', 'issue');
+    if (account.error === 'login' && account.ref && account.name) {
+      const retry = element('button', 'relogin', labels.relogin);
+      retry.type = 'button';
+      retry.setAttribute('aria-label', labels.relogin + ' ' + displayName(account));
+      retry.setAttribute('aria-haspopup', 'dialog');
+      retry.addEventListener('click', () => openLogin(account.email, account));
+      cell.append(element('span', '', labels.needsLogin), retry);
+    } else if (account.error === 'login') {
+      cell.textContent = labels.login(account.name ? 'login ' + displayName(account) : 'login');
+    } else {
+      cell.textContent = labels[account.error] || labels.failed;
+    }
     cell.colSpan = 2;
     tr.append(cell);
   } else {
@@ -225,7 +239,7 @@ function renderAccounts() {
   tick();
   results.hidden = !accounts.length;
   byId('count').textContent = labels.count(accounts.length);
-  byId('restorePanel').hidden = !!loginRequest || hiddenAccounts.length === 0;
+  byId('restorePanel').hidden = !!loginRequest || !!reloginRef || hiddenAccounts.length === 0;
   byId('restoreList').replaceChildren(...hiddenAccounts.map(account => {
     const item = element('div', 'restore-item');
     const restore = element('button', 'restore', labels.restore);
@@ -287,6 +301,7 @@ const copyLogin = byId('copyLogin');
 const loginLink = byId('loginLink');
 const statusText = byId('loginStatus');
 let loginRequest;
+let reloginRef;
 const removeDialog = byId('removeDialog');
 let removing;
 let updating = false;
@@ -414,17 +429,30 @@ copyLogin.textContent = labels.copyLogin;
 loginLink.setAttribute('aria-label', labels.copyLogin);
 
 byId('add').addEventListener('click', () => openLogin());
-function openLogin(email) {
+function openLogin(email, account) {
+  if (loginRequest) return;
+  reloginRef = account?.ref;
+  alias.readOnly = !!account;
+  byId('aliasLabel').textContent = account ? labels.renameLabel : labels.alias;
+  byId('restorePanel').hidden = !!account || hiddenAccounts.length === 0;
+  byId('restorePanel').open = false;
+  statusText.textContent = '';
+  if (account) {
+    byId('addTitle').textContent = labels.relogin;
+    byId('loginHelp').textContent = labels.reloginHelp(email, displayName(account));
+    alias.value = displayName(account);
+    dialog.showModal();
+    signIn.focus();
+    return;
+  }
   byId('addTitle').textContent = email ? labels.pin : labels.add;
   byId('loginHelp').textContent = email ? labels.pinHelp(email) : labels.help;
   const names = new Set([...accounts, ...hiddenAccounts].flatMap(account =>
     [account.name, account.displayName].filter(Boolean).map(name => name.toLowerCase())));
-  byId('restorePanel').open = false;
   const prefix = zh ? '账号' : 'Account';
   let next = names.size + 1;
   while (names.has(prefix.toLowerCase() + next)) next++;
   alias.value = prefix + next;
-  statusText.textContent = '';
   dialog.showModal();
   alias.select();
 }
@@ -497,7 +525,7 @@ byId('addForm').addEventListener('submit', event => {
 async function startLogin(copy) {
   if (loginRequest || updating) return;
   const name = alias.value.trim();
-  if (!validName(name)) {
+  if (!reloginRef && !validName(name)) {
     statusText.className = 'error';
     statusText.textContent = labels.invalidName;
     alias.focus();
@@ -510,9 +538,10 @@ async function startLogin(copy) {
   statusText.className = '';
   statusText.textContent = copy ? labels.preparing : labels.waitingLogin;
   try {
+    const target = reloginRef ? { ref: reloginRef } : { name };
     const response = await fetch('/api/accounts', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, copyLink: copy }), signal: loginRequest.signal
+      body: JSON.stringify({ ...target, copyLink: copy }), signal: loginRequest.signal
     });
     if (!response.ok) {
       const reason = (await response.text()).trim();
@@ -541,7 +570,7 @@ async function startLogin(copy) {
     loginLink.value = '';
     loginLink.hidden = true;
     loginRequest = null;
-    byId('restorePanel').hidden = hiddenAccounts.length === 0;
+    byId('restorePanel').hidden = !!reloginRef || hiddenAccounts.length === 0;
     copyLogin.disabled = signIn.disabled = alias.disabled = false;
     signIn.textContent = labels.signIn;
     if (dialog.open) alias.focus();

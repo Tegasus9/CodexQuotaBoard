@@ -146,7 +146,7 @@ dialog p { font-size: 14px; line-height: 1.6; margin-top: 12px; color: #51607a; 
 #copyLogin:hover:enabled { background: #e1e7ff; }
 #copyLogin:disabled { color: #68759b; }
 #loginStatus.error, #removeStatus, #renameStatus { color: #ae3830; }
-#renameHelp { overflow-wrap: anywhere; }
+#renameHelp, #loginHelp { overflow-wrap: anywhere; }
 dialog .actions { margin-top: 24px; justify-content: flex-end; }
 dialog button { min-width: 0; padding: 0 18px; }
 #cancelLogin, #cancelRemove, #cancelRename { min-width: 0; background: #f0f3fa; box-shadow: none; }
@@ -299,6 +299,20 @@ tbody tr:hover { background: #fafbff; }
 .identity .pin:hover { text-decoration: underline; }
 .email { font-size: 13px; margin-top: 4px; color: #687790; }
 .issue, .missing { color: #66758d; font-weight: 400; font-size: 14px; overflow-wrap: anywhere; }
+.issue .relogin {
+  display: inline-flex;
+  min-width: 0;
+  margin-left: 8px;
+  padding: 0 12px;
+  height: 34px;
+  border-radius: 8px;
+  background: #edf1ff;
+  color: #4051b4;
+  box-shadow: none;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.issue .relogin:hover:enabled { background: #e1e7ff; }
 .missing { font-size: 20px; }
 .mobile-label { display: none; }
 
@@ -377,7 +391,8 @@ tbody tr:hover { background: #fafbff; }
   #add { padding: 0 10px; }
   .track { height: 10px; mask-image: repeating-linear-gradient(to right, black 0 calc(5% - 2px), transparent calc(5% - 2px) 5%); }
   .number { font-size: 19px; min-width: 46px; }
-  .issue { line-height: 1.65; }
+  .issue { line-height: 1.65; flex-wrap: wrap; }
+  .issue .relogin { margin-left: 0; }
   .identity .pin { height: auto; min-height: 24px; text-align: left; white-space: normal; }
 }
 

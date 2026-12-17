@@ -7,7 +7,7 @@
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-058574"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/Tegasus9/CodexQuotaBoard/releases/download/v1.5.0/CodexQuotaBoard-v1.5.0.exe"><strong>下载 Windows x64 版 v1.5.0</strong></a>
+  <a href="https://github.com/Tegasus9/CodexQuotaBoard/releases/download/v1.5.1/CodexQuotaBoard-v1.5.1.exe"><strong>下载 Windows x64 版 v1.5.1</strong></a>
   &nbsp; · &nbsp;
   <a href="https://github.com/Tegasus9/CodexQuotaBoard/releases/latest">发行说明</a>
   &nbsp; · &nbsp;
@@ -30,7 +30,7 @@
 
 需要 Windows x64 和 [Codex CLI](https://developers.openai.com/codex/cli/)。额度查询使用 ChatGPT 登录，只有 API Key 的账号无法查询订阅额度。
 
-1. 在[最新版本](https://github.com/Tegasus9/CodexQuotaBoard/releases/latest)的 **Assets** 中下载带版本号的 EXE（例如 `CodexQuotaBoard-v1.5.0.exe`），双击运行。保留弹出的命令行窗口，浏览器会自动打开。
+1. 在[最新版本](https://github.com/Tegasus9/CodexQuotaBoard/releases/latest)的 **Assets** 中下载带版本号的 EXE（例如 `CodexQuotaBoard-v1.5.1.exe`），双击运行。保留弹出的命令行窗口，浏览器会自动打开。
 2. 已登录 Codex CLI 的默认账号会直接显示。如果页面提示登录，在 **CodexQuotaBoard 窗口**输入 `login`，按回车，在浏览器中完成登录。
 3. 点击 **全部刷新** 查看最新余额。用完后，在命令行窗口按 `Ctrl+C` 关闭服务。
 
@@ -51,7 +51,7 @@
 | --- | --- |
 | 登录默认账号 | `login` |
 | 添加一个账号 | `login 新别名` |
-| 重新登录已有账号 | `login 原别名` |
+| 重新登录独立账号 | `login 显示名称` 或 `login 原别名` |
 
 在 CodexQuotaBoard 窗口输入命令。登录成功后点击 **全部刷新**。
 
@@ -61,7 +61,7 @@
 
 在账号右侧点击 **改名**，输入新名称后按回车或点击 **保存**。已识别的默认账号和独立登录的账号都可以改名。切换账号、重启程序或移除后恢复时，显示名称都会保留。
 
-名称沿用添加账号时的字符规则，不能与其他账号的名称或登录别名重复。改名只影响本机面板。比如把 `Work` 改为 `工作号` 后，命令行重新登录仍用 `login Work`。
+名称沿用添加账号时的字符规则，不能与其他账号的名称或登录别名重复。改名会保留原登录目录。比如把独立账号 `Work` 改为 `工作号` 后，`login 工作号` 和 `login Work` 都会打开同一个登录目录。仅使用默认登录的账号仍用 `login`。
 
 ## 切换 Codex 账号
 
@@ -96,7 +96,7 @@
 <details>
 <summary><strong>找不到 Codex CLI，或某个账号读取失败</strong></summary>
 
-在 PowerShell 中运行 `codex --version` 检查 CLI。安装或更新后重启监控程序。若只有一个账号失败，检查网络和该账号的登录状态。登录失效时，在监控窗口使用 `login` 或 `login 原别名`，再点击 **全部刷新**。
+在 PowerShell 中运行 `codex --version` 检查 CLI。安装或更新后重启监控程序。若只有一个账号失败，检查网络和该账号的登录状态。若该行显示 **重新登录**，点击后核对显示名称和掩码邮箱，选择 **前往登录** 或 **复制登录链接**，在登录页选择对应的 ChatGPT 账号。成功后面板会自动刷新。若页面提示输入命令，请按提示登录并点击 **全部刷新**。
 
 </details>
 

@@ -75,8 +75,33 @@ type loginManager struct {
 	revision uint64
 }
 
-func (m *loginManager) add(ctx context.Context, name string, sendLink func(string) error) error {
-	return m.login(ctx, name, true, sendLink)
+func (m *loginManager) webLogin(ctx context.Context, target string, sendLink func(string) error) error {
+	return m.login(ctx, target, true, sendLink)
+}
+
+// The dashboard supplies a stable row handle. Console users can also type
+// the display name or an original alias, including a secondary login.
+func (book accountBook) loginAlias(target string) (string, error) {
+	byRef := validRef(target)
+	for _, a := range book {
+		if !byRef {
+			for _, alias := range a.Aliases {
+				if strings.EqualFold(alias, target) {
+					return alias, nil
+				}
+			}
+		}
+		if (byRef && a.Ref == target) || (!byRef && strings.EqualFold(a.DisplayName, target)) {
+			if (byRef && a.Hidden) || len(a.Aliases) == 0 || !validName(a.Aliases[0]) {
+				return "", os.ErrNotExist
+			}
+			return a.Aliases[0], nil
+		}
+	}
+	if byRef {
+		return "", os.ErrNotExist
+	}
+	return target, nil
 }
 
 // A legacy or unreadable profile may have no identity in the book yet.
@@ -90,7 +115,7 @@ func profileExists(home string) bool {
 	return false
 }
 
-// Rename the identity, leaving every CLI home and login command intact.
+// Rename the identity without moving any CLI home.
 func (m *loginManager) rename(ref, name string) error {
 	if !validRef(ref) || !validName(name) {
 		return os.ErrInvalid
@@ -171,7 +196,7 @@ func (m *loginManager) setMonitored(name string, enabled bool) error {
 	return os.Rename(from, to)
 }
 
-func (m *loginManager) login(ctx context.Context, name string, addOnly bool, sendLink func(string) error) error {
+func (m *loginManager) login(ctx context.Context, name string, fromWeb bool, sendLink func(string) error) error {
 	if !m.mu.TryLock() {
 		return errLoginBusy
 	}
@@ -182,20 +207,30 @@ func (m *loginManager) login(ctx context.Context, name string, addOnly bool, sen
 		return errMissingCLI
 	}
 	var account profile
-	if name != "" || addOnly {
-		if !validName(name) {
+	byRef := fromWeb && validRef(name)
+	addOnly := fromWeb && !byRef
+	if name != "" || fromWeb {
+		if !byRef && !validName(name) {
 			return errors.New("别名限 1–32 个字母、汉字、数字、- 或 _，请避开 Windows 保留名\n  Use 1–32 letters, digits, - or _ and avoid Windows reserved names.")
 		}
-		account.home = filepath.Join(m.root, name)
 		book, err := readBook(m.root)
 		if err != nil {
 			return err
 		}
-		if book.nameTaken(name, nil) && (addOnly || book.alias(name) == nil) {
+		if !addOnly {
+			name, err = book.loginAlias(name)
+			if err != nil {
+				return err
+			}
+		}
+		account.home = filepath.Join(m.root, name)
+		if addOnly && (book.nameTaken(name, nil) || profileExists(account.home)) {
 			return errDuplicate
 		}
-		if addOnly && profileExists(account.home) {
-			return errDuplicate
+		if byRef {
+			if _, err := os.Stat(filepath.Join(account.home, readyFile)); err != nil {
+				return err
+			}
 		}
 		if err := os.MkdirAll(account.home, 0700); err != nil {
 			return err
@@ -209,7 +244,7 @@ func (m *loginManager) login(ctx context.Context, name string, addOnly bool, sen
 	} else {
 		cmd := account.command(ctx, cli, "login")
 		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-		if !addOnly {
+		if !fromWeb {
 			cmd.Stdin = os.Stdin
 		}
 		if err := cmd.Run(); err != nil {
@@ -220,13 +255,17 @@ func (m *loginManager) login(ctx context.Context, name string, addOnly bool, sen
 	defer m.state.Unlock()
 	m.revision++
 	if name != "" {
-		if !addOnly {
+		if !fromWeb {
 			book, err := readBook(m.root)
 			if err != nil {
 				return err
 			}
-			if err := book.forgetAlias(m.root, name); err != nil {
-				return err
+			// Keep visible aliases through a failed first refresh. Reconciliation
+			// will move the alias if Codex reports a different identity.
+			if a := book.alias(name); a != nil && a.Hidden {
+				if err := book.forgetAlias(m.root, name); err != nil {
+					return err
+				}
 			}
 		}
 		if _, err := os.Stat(filepath.Join(account.home, hiddenFile)); err == nil {

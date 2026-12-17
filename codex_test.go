@@ -129,3 +129,17 @@ func TestSignedOutDoesNotQueryQuotas(t *testing.T) {
 		t.Fatal("queried quotas for a signed-out account")
 	}
 }
+
+func TestLoginErrorClassification(t *testing.T) {
+	for message, want := range map[string]bool{
+		"HTTP 401": true, "Unauthorized": true, "Please sign in": true,
+		"network error on port 54012": false, "request id ab401ef": false,
+	} {
+		reply := `{"id":3,"error":{"message":"` + message + `"}}`
+		client := appServer{&strings.Builder{}, bufio.NewScanner(strings.NewReader(reply))}
+		err := client.call(3, "account/rateLimits/read", nil, nil)
+		if err == nil || errors.Is(err, errLogin) != want {
+			t.Errorf("%s: %v", message, err)
+		}
+	}
+}

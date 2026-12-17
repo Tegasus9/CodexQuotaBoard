@@ -90,7 +90,7 @@ type refresh struct {
 }
 
 // Concurrent tabs share an in-flight read. The next click always queries Codex.
-func dashboard(host string, load func() snapshot, add func(context.Context, string, func(string) error) error, setMonitored func(string, bool) error, rename func(string, string) error) http.Handler {
+func dashboard(host string, load func() snapshot, login func(context.Context, string, func(string) error) error, setMonitored func(string, bool) error, rename func(string, string) error) http.Handler {
 	var mu sync.Mutex
 	var active *refresh
 	invalidate := func() {
@@ -152,12 +152,18 @@ func dashboard(host string, load func() snapshot, add func(context.Context, stri
 	mux.HandleFunc("POST /api/accounts", func(w http.ResponseWriter, r *http.Request) {
 		var request struct {
 			Name     string
+			Ref      string
 			CopyLink bool
 		}
 		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1024))
-		if err != nil || json.Unmarshal(body, &request) != nil || !validName(request.Name) {
+		if err != nil || json.Unmarshal(body, &request) != nil ||
+			!((request.Ref == "" && validName(request.Name)) || (request.Name == "" && validRef(request.Ref))) {
 			http.Error(w, "invalidName", http.StatusBadRequest)
 			return
+		}
+		target := request.Name
+		if request.Ref != "" {
+			target = request.Ref
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Minute)
 		defer cancel()
@@ -175,7 +181,7 @@ func dashboard(host string, load func() snapshot, add func(context.Context, stri
 				return http.NewResponseController(w).Flush()
 			}
 		}
-		err = add(ctx, request.Name, sendLink)
+		err = login(ctx, target, sendLink)
 		if streaming {
 			status := "loginFailed"
 			if err == nil {
@@ -197,6 +203,8 @@ func dashboard(host string, load func() snapshot, add func(context.Context, stri
 			http.Error(w, "duplicate", http.StatusConflict)
 		case errors.Is(err, errLoginBusy):
 			http.Error(w, "busy", http.StatusConflict)
+		case errors.Is(err, os.ErrNotExist):
+			http.Error(w, "missingAccount", http.StatusNotFound)
 		case errors.Is(err, errMissingCLI):
 			http.Error(w, "missingCLI", http.StatusServiceUnavailable)
 		default:

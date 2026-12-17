@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 )
@@ -149,5 +150,39 @@ func TestMonitoringRequiresExplicitTargetAndSameOrigin(t *testing.T) {
 	}
 	if calls != 1 {
 		t.Fatalf("got %d updates, expected one", calls)
+	}
+}
+
+func TestReloginRequiresOneTarget(t *testing.T) {
+	const host = "127.0.0.1:12345"
+	const origin = "http://" + host
+	const ref = "@0123456789abcdef0123456789abcdef"
+	calls := 0
+	handler := dashboard(host, nil, func(_ context.Context, target string, send func(string) error) error {
+		calls++
+		if target != ref || send == nil {
+			t.Fatal("incorrect sign-in target or mode")
+		}
+		return os.ErrNotExist
+	}, nil, nil)
+	for _, tc := range []struct {
+		body   string
+		status int
+	}{
+		{`{"ref":"Work"}`, 400},
+		{`{"name":"` + ref + `"}`, 400},
+		{`{"ref":"` + ref + `","name":"Other"}`, 400},
+		{`{"ref":"` + ref + `","copyLink":true}`, 404},
+	} {
+		req := httptest.NewRequest("POST", origin+"/api/accounts", strings.NewReader(tc.body))
+		req.Header.Set("Origin", origin)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		if w.Code != tc.status {
+			t.Errorf("request %s got %d", tc.body, w.Code)
+		}
+	}
+	if calls != 1 {
+		t.Fatal(calls)
 	}
 }
