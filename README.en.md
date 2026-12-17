@@ -53,6 +53,12 @@ Type the command in the EasyCodexMonitor console. After signing in, click **Refr
 
 </details>
 
+## Rename an account
+
+Click **Rename** on an account row, enter the new display name and press Enter or click **Save**. You can rename recognized default accounts and separate sign-ins. The name stays with the account across switches, restarts and removal followed by restoration.
+
+Use the same characters as when adding an account. Choose a name that differs from other display names and sign-in aliases. Renaming only affects this dashboard. For example, if you rename `Work` to `Studio`, the console command to sign back in is still `login Work`.
+
 ## Switch Codex accounts
 
 After switching, click **Refresh all**. **Current** marks your active Codex CLI login. The dashboard keeps the saved name and shows one row per email and workspace. Addresses with the same first four characters stay distinct.

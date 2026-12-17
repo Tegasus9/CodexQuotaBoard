@@ -79,6 +79,49 @@ func (m *loginManager) add(ctx context.Context, name string) error {
 	return m.login(ctx, name, true)
 }
 
+// A legacy or unreadable profile may have no identity in the book yet.
+// Ignore interrupted logins that never created a marker.
+func profileExists(home string) bool {
+	for _, marker := range []string{readyFile, hiddenFile} {
+		if _, err := os.Stat(filepath.Join(home, marker)); !os.IsNotExist(err) {
+			return true
+		}
+	}
+	return false
+}
+
+// Rename the identity, leaving every CLI home and login command intact.
+func (m *loginManager) rename(ref, name string) error {
+	if !validRef(ref) || !validName(name) {
+		return os.ErrInvalid
+	}
+	if !m.mu.TryLock() {
+		return errLoginBusy
+	}
+	defer m.mu.Unlock()
+	m.state.Lock()
+	defer m.state.Unlock()
+	book, err := readBook(m.root)
+	if err != nil {
+		return err
+	}
+	for _, a := range book {
+		if a.Ref != ref || a.Hidden {
+			continue
+		}
+		if book.nameTaken(name, a) || (!a.hasAlias(name) && profileExists(filepath.Join(m.root, name))) {
+			return errDuplicate
+		}
+		a.DisplayName = name
+		if err := book.save(m.root); err != nil {
+			return err
+		}
+		m.revision++
+		return nil
+	}
+	return os.ErrNotExist
+}
+
 // Identified rows use stable handles. Legacy opt-outs and unreadable profiles
 // still use their original file markers.
 func (m *loginManager) setMonitored(name string, enabled bool) error {
@@ -144,14 +187,15 @@ func (m *loginManager) login(ctx context.Context, name string, addOnly bool) err
 			return errors.New("别名限 1–32 个字母、汉字、数字、- 或 _，请避开 Windows 保留名\n  Use 1–32 letters, digits, - or _ and avoid Windows reserved names.")
 		}
 		account.home = filepath.Join(m.root, name)
-		if addOnly {
-			// Leave saved and temporarily hidden profiles alone. An interrupted
-			// login without either marker can be retried under the same name.
-			for _, marker := range []string{readyFile, hiddenFile} {
-				if _, err := os.Stat(filepath.Join(account.home, marker)); !os.IsNotExist(err) {
-					return errDuplicate
-				}
-			}
+		book, err := readBook(m.root)
+		if err != nil {
+			return err
+		}
+		if book.nameTaken(name, nil) && (addOnly || book.alias(name) == nil) {
+			return errDuplicate
+		}
+		if addOnly && profileExists(account.home) {
+			return errDuplicate
 		}
 		if err := os.MkdirAll(account.home, 0700); err != nil {
 			return err

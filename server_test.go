@@ -15,7 +15,7 @@ func TestDashboardRefresh(t *testing.T) {
 	handler := dashboard(host, func() snapshot {
 		calls++
 		return snapshot{Accounts: []balance{{Name: "Work"}}}
-	}, nil, nil)
+	}, nil, nil, nil)
 	for _, tc := range []struct {
 		method, base, origin string
 		want                 int
@@ -52,7 +52,7 @@ func TestAddAccount(t *testing.T) {
 			return errDuplicate
 		}
 		return nil
-	}, nil)
+	}, nil, nil)
 	for _, tc := range []struct {
 		origin, body string
 		want         int
@@ -86,7 +86,7 @@ func TestMonitoringRequiresExplicitTargetAndSameOrigin(t *testing.T) {
 			t.Fatalf("incorrect target: %q %v", name, enabled)
 		}
 		return nil
-	})
+	}, nil)
 	for _, tc := range []struct {
 		origin, body string
 		want         int

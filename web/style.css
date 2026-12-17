@@ -139,10 +139,11 @@ dialog input {
 dialog input:focus { outline: 3px solid #5665ec24; border-color: var(--blue); }
 dialog p { font-size: 14px; line-height: 1.6; margin-top: 12px; color: #51607a; }
 #loginStatus { color: #4252be; }
-#loginStatus.error, #removeStatus { color: #ae3830; }
+#loginStatus.error, #removeStatus, #renameStatus { color: #ae3830; }
+#renameHelp { overflow-wrap: anywhere; }
 dialog .actions { margin-top: 24px; justify-content: flex-end; }
 dialog button { min-width: 0; padding: 0 18px; }
-#cancelLogin, #cancelRemove { min-width: 0; background: #f0f3fa; box-shadow: none; }
+#cancelLogin, #cancelRemove, #cancelRename { min-width: 0; background: #f0f3fa; box-shadow: none; }
 #removeTarget { display: block; overflow-wrap: anywhere; font-size: 16px; }
 #confirmRemove { min-width: 0; color: white; background: #ba3e3e; }
 #confirmRemove:hover:enabled { background: #a42c2c; }
@@ -151,9 +152,9 @@ dialog button { min-width: 0; padding: 0 18px; }
 .restore-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
 .restore-item span { overflow-wrap: anywhere; }
 #restoreList .restore { min-width: 0; height: 34px; padding: 0 12px; color: #4051b4; background: #edf1ff; box-shadow: none; flex-shrink: 0; }
-#signIn { min-width: 106px; background: var(--blue); color: white; }
-#signIn:hover:enabled { background: #4051d7; }
-#signIn:disabled { background: #7680be; }
+#signIn, #saveName { min-width: 106px; background: var(--blue); color: white; }
+#signIn:hover:enabled, #saveName:hover:enabled { background: #4051d7; }
+#signIn:disabled, #saveName:disabled { background: #7680be; }
 .refresh-icon {
   position: relative;
   width: 16px;
@@ -195,8 +196,10 @@ thead th {
   border-bottom: 1px solid #e8edf5;
 }
 thead th:first-child { width: 31%; }
-#manage, .row-actions { width: 94px; padding: 0 24px 0 0; text-align: center; }
-.row-actions .remove {
+#manage, .row-actions { width: 180px; padding: 0 18px 0 0; text-align: center; white-space: nowrap; }
+:lang(zh) #manage, :lang(zh) .row-actions { width: 128px; }
+.row-actions .remove, .row-actions .rename {
+  display: inline-flex;
   min-width: 0;
   height: 36px;
   padding: 0 8px;
@@ -208,6 +211,8 @@ thead th:first-child { width: 31%; }
   font-size: 14px;
   font-weight: 500;
 }
+.row-actions .rename { color: #4254ba; }
+.row-actions .rename:hover:enabled, .row-actions .rename:focus-visible { background: #edf1ff; }
 .row-actions .remove:hover:enabled, .row-actions .remove:focus-visible {
   color: #b53232;
   background: #fff1ef;
@@ -351,8 +356,9 @@ tbody tr:hover { background: #fafbff; }
   table, tbody { display: block; }
   thead { position: absolute; clip-path: inset(100%); width: 1px; height: 1px; overflow: hidden; }
   tbody tr { display: block; position: relative; padding: 22px; }
-  .identity { display: block; padding: 0 68px 0 0; height: auto; margin-bottom: 18px; }
-  .row-actions { position: absolute; right: 12px; top: 22px; width: auto; margin: 0; padding: 0; }
+  .identity { display: block; padding: 0 145px 0 0; height: auto; margin-bottom: 18px; }
+  :lang(zh) .identity { padding-right: 95px; }
+  .row-actions, :lang(zh) .row-actions { position: absolute; right: 12px; top: 22px; width: auto; margin: 0; padding: 0; gap: 0; }
   td.row-actions { margin: 0; }
   td { display: flex; align-items: center; gap: 12px; padding: 0; }
   td + td { margin-top: 9px; }
@@ -381,7 +387,10 @@ tbody tr:hover { background: #fafbff; }
   .connection { font-size: 0; gap: 0; margin-right: 4px; }
   :lang(en) h1 { font-size: 22px; }
   .meta { font-size: 11px; }
-  tbody tr { padding: 20px 17px; }
+  tbody tr { padding: 20px 17px 8px; }
+  .identity, :lang(zh) .identity { padding-right: 0; }
+  td.row-actions, :lang(zh) td.row-actions { position: static; justify-content: flex-end; margin-top: 12px; border-top: 1px solid #edf0f6; padding-top: 6px; }
+  .row-actions .rename, .row-actions .remove { margin: 0; padding: 0 12px; }
 }
 
 @media (max-width: 365px) {

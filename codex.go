@@ -24,6 +24,7 @@ type profile struct {
 type balance struct {
 	key              string   // Local comparison only. Never send a fingerprint to the browser.
 	Ref              string   `json:"ref,omitempty"`
+	DisplayName      string   `json:"displayName,omitempty"`
 	Current          bool     `json:"current,omitempty"`
 	Name             string   `json:"name"`
 	Email            string   `json:"email,omitempty"`
@@ -174,7 +175,7 @@ func (s appServer) call(id int, method string, params any, result any) error {
 
 func (s appServer) read(b *balance, book accountBook) error {
 	params := map[string]any{"clientInfo": map[string]string{
-		"name": "easy_codex_monitor", "title": "EasyCodexMonitor", "version": "1.2.1",
+		"name": "easy_codex_monitor", "title": "EasyCodexMonitor", "version": "1.3.0",
 	}}
 	if err := s.call(1, "initialize", params, nil); err != nil {
 		return err

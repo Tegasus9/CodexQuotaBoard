@@ -1,6 +1,6 @@
 package main
 
-//go:generate go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --icon web/mark.png --product-name EasyCodexMonitor --file-version 1.2.1 --product-version 1.2.1
+//go:generate go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --icon web/mark.png --product-name EasyCodexMonitor --file-version 1.3.0 --product-version 1.3.0
 
 import (
 	"bufio"
@@ -44,7 +44,7 @@ func run(noBrowser bool) error {
 	defer stop()
 	logins := &loginManager{root: root}
 	server := &http.Server{
-		Handler:           dashboard(host, func() snapshot { return logins.collect(ctx) }, logins.add, logins.setMonitored),
+		Handler:           dashboard(host, func() snapshot { return logins.collect(ctx) }, logins.add, logins.setMonitored, logins.rename),
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       time.Minute,
 	}

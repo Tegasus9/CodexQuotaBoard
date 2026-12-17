@@ -14,12 +14,13 @@ import (
 // The CLI default is a moving source, never an alias. Keep its identity after
 // a switch, but only show quotas from a live login in the current refresh.
 type savedAccount struct {
-	Ref        string
-	Key        string
-	Email      string
-	Aliases    []string
-	WasDefault bool
-	Hidden     bool
+	Ref         string
+	Key         string
+	Email       string
+	DisplayName string `json:",omitempty"`
+	Aliases     []string
+	WasDefault  bool
+	Hidden      bool
 }
 
 type accountBook []*savedAccount
@@ -85,11 +86,27 @@ func validRef(ref string) bool {
 
 func (book accountBook) alias(name string) *savedAccount {
 	for _, a := range book {
-		if slices.Contains(a.Aliases, name) {
+		if a.hasAlias(name) {
 			return a
 		}
 	}
 	return nil
+}
+
+func (a *savedAccount) hasAlias(name string) bool {
+	return slices.ContainsFunc(a.Aliases, func(alias string) bool { return strings.EqualFold(alias, name) })
+}
+
+func (book accountBook) nameTaken(name string, except *savedAccount) bool {
+	for _, a := range book {
+		if a == except {
+			continue
+		}
+		if strings.EqualFold(a.DisplayName, name) || a.hasAlias(name) {
+			return true
+		}
+	}
+	return false
 }
 
 func (book accountBook) setHidden(root, ref string, hidden bool) error {
@@ -170,8 +187,9 @@ func (book *accountBook) reconcile(s *snapshot) {
 			row.Name = a.Aliases[0]
 		}
 		row.Email, row.Ref, row.Current = a.Email, a.Ref, current
+		row.DisplayName = a.DisplayName
 		if a.Hidden {
-			s.Hidden = append(s.Hidden, balance{Name: row.Name, Ref: a.Ref, Email: a.Email})
+			s.Hidden = append(s.Hidden, balance{Name: row.Name, Ref: a.Ref, Email: a.Email, DisplayName: a.DisplayName})
 		} else {
 			s.Accounts = append(s.Accounts, row)
 		}

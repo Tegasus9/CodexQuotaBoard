@@ -64,6 +64,19 @@
       <div id="restoreList"></div>
     </details>
   </dialog>
+  <dialog id="renameDialog" aria-labelledby="renameTitle">
+    <form id="renameForm">
+      <h2 id="renameTitle"></h2>
+      <label id="renameLabel" for="newName"></label>
+      <input id="newName" required autocomplete="off" autofocus aria-describedby="renameHelp renameStatus">
+      <p id="renameHelp"></p>
+      <p id="renameStatus" role="alert"></p>
+      <div class="actions">
+        <button id="cancelRename" type="button"></button>
+        <button id="saveName" type="submit"></button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="removeDialog" aria-labelledby="removeTitle" aria-describedby="removeTarget removeHelp">
     <h2 id="removeTitle"></h2>
     <strong id="removeTarget"></strong>

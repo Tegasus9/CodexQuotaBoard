@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"os"
 	"sync"
 	"time"
 )
@@ -89,7 +90,7 @@ type refresh struct {
 }
 
 // Concurrent tabs share an in-flight read. The next click always queries Codex.
-func dashboard(host string, load func() snapshot, add func(context.Context, string) error, setMonitored func(string, bool) error) http.Handler {
+func dashboard(host string, load func() snapshot, add func(context.Context, string) error, setMonitored func(string, bool) error, rename func(string, string) error) http.Handler {
 	var mu sync.Mutex
 	var active *refresh
 	invalidate := func() {
@@ -103,6 +104,28 @@ func dashboard(host string, load func() snapshot, add func(context.Context, stri
 		http.ServeFileFS(w, r, assets, "web/index.html")
 	})
 	mux.Handle("GET /web/", http.FileServerFS(assets))
+	mux.HandleFunc("POST /api/accounts/rename", func(w http.ResponseWriter, r *http.Request) {
+		var request struct{ Ref, Name string }
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1024))
+		if err != nil || json.Unmarshal(body, &request) != nil || !validRef(request.Ref) || !validName(request.Name) {
+			http.Error(w, "invalidName", http.StatusBadRequest)
+			return
+		}
+		err = rename(request.Ref, request.Name)
+		switch {
+		case errors.Is(err, errDuplicate):
+			http.Error(w, "duplicate", http.StatusConflict)
+		case errors.Is(err, errLoginBusy):
+			http.Error(w, "busy", http.StatusConflict)
+		case errors.Is(err, os.ErrNotExist):
+			http.Error(w, "missingAccount", http.StatusNotFound)
+		case err != nil:
+			http.Error(w, "monitorFailed", http.StatusInternalServerError)
+		default:
+			invalidate()
+			w.WriteHeader(http.StatusNoContent)
+		}
+	})
 	mux.HandleFunc("POST /api/monitoring", func(w http.ResponseWriter, r *http.Request) {
 		// Only an explicit empty name selects the default account.
 		var request struct {

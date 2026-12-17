@@ -11,6 +11,9 @@ const labels = zh ? {
   previous: '切换后需独立登录一次，之后可随时刷新额度。',
   pinHelp: email => '请在 ChatGPT 页面选择 ' + email + '。完成一次独立登录后，切换 Codex 账号也能刷新此账号的额度。',
   manage: '操作', remove: '移除', removeTitle: '确认移除监控？', confirmRemove: '确认移除',
+  rename: '改名', renameTitle: '修改账号名称', renameLabel: '显示名称', saveName: '保存',
+  renameHelp: '仅修改本机面板上的名称。登录状态和额度不受影响。',
+  missingAccount: '此账号已移除或发生变化，请刷新后重试。',
   removeHelp: '停止监控此账号，保留本机登录。切换账号后仍会隐藏，可在“添加账号”中恢复。',
   restoreTitle: '恢复已移除的账号', restore: '恢复', monitorFailed: '更新监控列表失败，请刷新后重试。',
   empty: '当前没有监控的账号。点击“添加账号”即可添加或恢复。',
@@ -40,6 +43,9 @@ const labels = zh ? {
   previous: 'Sign in once to keep checking this account after switching.',
   pinHelp: email => 'Select ' + email + ' on the ChatGPT page. This separate sign-in keeps its quotas available when you switch Codex accounts.',
   manage: 'Actions', remove: 'Remove', removeTitle: 'Stop monitoring this account?', confirmRemove: 'Remove',
+  rename: 'Rename', renameTitle: 'Rename account', renameLabel: 'Display name', saveName: 'Save',
+  renameHelp: 'This changes the name on this dashboard only. Your login and quotas stay the same.',
+  missingAccount: 'This account was removed or changed. Refresh and try again.',
   removeHelp: 'This account stays hidden when you switch. Your local sign-in is saved. Restore it from Add account.',
   restoreTitle: 'Restore removed accounts', restore: 'Restore', monitorFailed: 'Could not update the list. Refresh and try again.',
   empty: 'No accounts are being monitored. Choose Add account to add or restore one.',
@@ -75,7 +81,7 @@ function element(tag, className, text) {
 }
 
 function displayName(account) {
-  return account.name || (account.error === 'previous' ? labels.former : labels.defaultName);
+  return account.displayName || account.name || (account.error === 'previous' ? labels.former : labels.defaultName);
 }
 
 function target(account) {
@@ -86,7 +92,7 @@ function identity(account, index) {
   const cell = element('th', 'identity');
   cell.scope = 'row';
   const name = displayName(account);
-  const letter = Array.from(account.name || account.email || name)[0].toUpperCase();
+  const letter = Array.from(account.displayName || account.name || account.email || name)[0].toUpperCase();
   const avatar = element('span', 'avatar color-' + (index % 5), letter);
   avatar.setAttribute('aria-hidden', 'true');
   const info = element('div', 'info');
@@ -174,12 +180,16 @@ function row(account, index) {
       quota('weekly', account.weekly, account.weeklyResetsAt));
   }
   const actions = element('td', 'row-actions');
-  const remove = element('button', 'remove', labels.remove);
-  remove.type = 'button';
-  remove.setAttribute('aria-label', labels.remove + ' ' + displayName(account));
-  remove.setAttribute('aria-haspopup', 'dialog');
-  remove.addEventListener('click', () => askRemove(account));
-  actions.append(remove);
+  function addAction(key, open) {
+    const control = element('button', key, labels[key]);
+    control.type = 'button';
+    control.setAttribute('aria-label', labels[key] + ' ' + displayName(account));
+    control.setAttribute('aria-haspopup', 'dialog');
+    control.addEventListener('click', () => open(account));
+    actions.append(control);
+  }
+  if (account.ref) addAction('rename', askRename);
+  addAction('remove', askRemove);
   tr.append(actions);
   return tr;
 }
@@ -213,7 +223,7 @@ function renderAccounts() {
     const restore = element('button', 'restore', labels.restore);
     restore.type = 'button';
     restore.addEventListener('click', () => updateMonitoring(account, true));
-    item.append(element('span', '', [account.name || labels.defaultName, account.email].filter(Boolean).join(' · ')), restore);
+    item.append(element('span', '', [displayName(account), account.email].filter(Boolean).join(' · ')), restore);
     return item;
   }));
 }
@@ -270,6 +280,65 @@ let loginRequest;
 const removeDialog = byId('removeDialog');
 let removing;
 let updating = false;
+
+const renameDialog = byId('renameDialog');
+const newName = byId('newName');
+const renameStatus = byId('renameStatus');
+let renamingRef;
+for (const id of ['renameTitle', 'renameLabel', 'saveName']) byId(id).textContent = labels[id];
+byId('cancelRename').textContent = labels.cancel;
+byId('cancelRename').addEventListener('click', () => renameDialog.close());
+renameDialog.addEventListener('cancel', event => {
+  if (updating) event.preventDefault();
+});
+
+function askRename(account) {
+  renamingRef = account.ref;
+  newName.value = account.displayName || account.name;
+  newName.placeholder = displayName(account);
+  byId('renameHelp').textContent = [account.email, labels.renameHelp].filter(Boolean).join(' · ');
+  renameStatus.textContent = '';
+  renameDialog.showModal();
+  newName.select();
+}
+
+byId('renameForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (updating) return;
+  const name = newName.value.trim();
+  if (!validName(name)) {
+    renameStatus.textContent = labels.invalidName;
+    newName.focus();
+    return;
+  }
+  updating = true;
+  renameStatus.textContent = '';
+  const controls = renameDialog.querySelectorAll('button, input');
+  controls.forEach(control => control.disabled = true);
+  try {
+    const response = await fetch('/api/accounts/rename', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref: renamingRef, name })
+    });
+    if (!response.ok) {
+      renameStatus.textContent = labels[(await response.text()).trim()] || labels.monitorFailed;
+      return;
+    }
+    listVersion++;
+    const index = accounts.findIndex(account => account.ref === renamingRef);
+    renameDialog.close();
+    if (index < 0) return refresh();
+    accounts[index].displayName = name;
+    renderAccounts();
+    rows.children[index].querySelector('.rename').focus();
+  } catch {
+    renameStatus.textContent = labels.disconnected;
+  } finally {
+    controls.forEach(control => control.disabled = false);
+    updating = false;
+    if (renameDialog.open) newName.focus();
+  }
+});
 
 function askRemove(account) {
   removing = account;
@@ -336,7 +405,8 @@ byId('add').addEventListener('click', () => openLogin());
 function openLogin(email) {
   byId('addTitle').textContent = email ? labels.pin : labels.add;
   byId('loginHelp').textContent = email ? labels.pinHelp(email) : labels.help;
-  const names = new Set([...accounts, ...hiddenAccounts].map(account => account.name.toLowerCase()));
+  const names = new Set([...accounts, ...hiddenAccounts].flatMap(account =>
+    [account.name, account.displayName].filter(Boolean).map(name => name.toLowerCase())));
   byId('restorePanel').open = false;
   const prefix = zh ? '账号' : 'Account';
   let next = names.size + 1;
@@ -357,11 +427,15 @@ dialog.addEventListener('cancel', event => {
   else cancelLogin();
 });
 
+function validName(name) {
+  return /^[\p{L}\p{Nd}_-]{1,32}$/u.test(name);
+}
+
 byId('addForm').addEventListener('submit', async event => {
   event.preventDefault();
   if (loginRequest || updating) return;
   const name = alias.value.trim();
-  if (!/^[\p{L}\p{Nd}_-]{1,32}$/u.test(name)) {
+  if (!validName(name)) {
     statusText.className = 'error';
     statusText.textContent = labels.invalidName;
     alias.focus();
