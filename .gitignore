@@ -1,5 +1,5 @@
 /dist/
-/EasyCodexMonitor.exe
+/CodexQuotaBoard.exe
 /rsrc_windows_*.syso
 *.test.exe
 /coverage.out

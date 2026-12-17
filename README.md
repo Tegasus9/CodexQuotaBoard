@@ -1,17 +1,17 @@
 <p align="center">
-  <img width="100%" src="docs/hero-zh.png" alt="EasyCodexMonitor · Windows 多账号 Codex 额度监控">
+  <img width="100%" src="docs/hero-zh.png" alt="CodexQuotaBoard · Windows 多账号 Codex 额度监控">
 </p>
 <p align="center">
-  <a href="https://github.com/Tegasus9/EasyCodexMonitor/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/Tegasus9/EasyCodexMonitor?label=Release&amp;color=5366DB"></a>
-  <a href="go.mod"><img alt="Go 版本" src="https://img.shields.io/github/go-mod/go-version/Tegasus9/EasyCodexMonitor?label=Go&amp;color=087E98"></a>
+  <a href="https://github.com/Tegasus9/CodexQuotaBoard/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/Tegasus9/CodexQuotaBoard?label=Release&amp;color=5366DB"></a>
+  <a href="go.mod"><img alt="Go 版本" src="https://img.shields.io/github/go-mod/go-version/Tegasus9/CodexQuotaBoard?label=Go&amp;color=087E98"></a>
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-058574"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/Tegasus9/EasyCodexMonitor/releases/download/v1.3.0/EasyCodexMonitor-v1.3.0.exe"><strong>下载 Windows x64 版 v1.3.0</strong></a>
+  <a href="https://github.com/Tegasus9/CodexQuotaBoard/releases/download/v1.4.0/CodexQuotaBoard-v1.4.0.exe"><strong>下载 Windows x64 版 v1.4.0</strong></a>
   &nbsp; · &nbsp;
-  <a href="https://github.com/Tegasus9/EasyCodexMonitor/releases/latest">发行说明</a>
+  <a href="https://github.com/Tegasus9/CodexQuotaBoard/releases/latest">发行说明</a>
   &nbsp; · &nbsp;
-  <a href="https://github.com/Tegasus9/EasyCodexMonitor/issues/new/choose">问题反馈</a>
+  <a href="https://github.com/Tegasus9/CodexQuotaBoard/issues/new/choose">问题反馈</a>
   &nbsp; · &nbsp;
   <a href="README.en.md">English</a>
 </p>
@@ -26,10 +26,12 @@
 
 ## 快速开始
 
+**从 EasyCodexMonitor 升级**时，关闭旧版窗口，直接运行新版 EXE。新版会沿用原有的 `%LOCALAPPDATA%\EasyCodexMonitor\accounts` 目录，保留登录、显示名称和已移除的账号。请保留该目录，无需手动迁移。
+
 需要 Windows x64 和 [Codex CLI](https://developers.openai.com/codex/cli/)。额度查询使用 ChatGPT 登录，只有 API Key 的账号无法查询订阅额度。
 
-1. 在[最新版本](https://github.com/Tegasus9/EasyCodexMonitor/releases/latest)的 **Assets** 中下载带版本号的 EXE（例如 `EasyCodexMonitor-v1.3.0.exe`），双击运行。保留弹出的命令行窗口，浏览器会自动打开。
-2. 已登录 Codex CLI 的默认账号会直接显示。如果页面提示登录，在 **EasyCodexMonitor 窗口**输入 `login`，按回车，在浏览器中完成登录。
+1. 在[最新版本](https://github.com/Tegasus9/CodexQuotaBoard/releases/latest)的 **Assets** 中下载带版本号的 EXE（例如 `CodexQuotaBoard-v1.4.0.exe`），双击运行。保留弹出的命令行窗口，浏览器会自动打开。
+2. 已登录 Codex CLI 的默认账号会直接显示。如果页面提示登录，在 **CodexQuotaBoard 窗口**输入 `login`，按回车，在浏览器中完成登录。
 3. 点击 **全部刷新** 查看最新余额。用完后，在命令行窗口按 `Ctrl+C` 关闭服务。
 
 ## 添加其他账号
@@ -49,7 +51,7 @@
 | 添加一个账号 | `login 新别名` |
 | 重新登录已有账号 | `login 原别名` |
 
-在 EasyCodexMonitor 窗口输入命令。登录成功后点击 **全部刷新**。
+在 CodexQuotaBoard 窗口输入命令。登录成功后点击 **全部刷新**。
 
 </details>
 
@@ -77,7 +79,7 @@
 
 - **本地服务**只监听 `127.0.0.1`，每次启动选择空闲端口。网页资源随 EXE 一起提供。邮箱显示用户名的前四个字符和域名，例如 `alex***@example.com`。
 - **额度查询**由本机 Codex CLI 联网完成。监控程序通过 `account/rateLimits/read` 读取用量，按 300 和 10,080 分钟识别两个窗口，再计算剩余百分比。[Codex App Server](https://developers.openai.com/codex/app-server/)
-- **账号隔离**由不同的 `CODEX_HOME` 实现。默认账号沿用当前 CLI 登录，每个额外账号使用独立目录 `%LOCALAPPDATA%\EasyCodexMonitor\accounts\<别名>`。登录凭据由 Codex 管理。[Codex 登录说明](https://developers.openai.com/codex/auth/)
+- **账号隔离**由不同的 `CODEX_HOME` 实现。默认账号沿用当前 CLI 登录。全新安装时，每个额外账号使用独立目录 `%LOCALAPPDATA%\CodexQuotaBoard\accounts\<别名>`。如果新旧账号目录都存在，优先使用新目录。登录凭据由 Codex 管理。[Codex 登录说明](https://developers.openai.com/codex/auth/)
 - **账号识别**使用 CLI 返回的完整邮箱和工作区名称计算本地摘要。账号目录下的 `.monitor-accounts.json` 保存摘要、掩码邮箱、随机标识、别名和监控状态，不保存完整邮箱、余额或登录凭据。请勿公开此文件。
 
 ## 常见问题
@@ -104,15 +106,15 @@
 ```powershell
 go test ./...
 go generate .
-go build -trimpath -buildvcs=false -ldflags="-s -w" -o dist/EasyCodexMonitor.exe .
+go build -trimpath -buildvcs=false -ldflags="-s -w" -o dist/CodexQuotaBoard.exe .
 ```
 
-运行 `.\dist\EasyCodexMonitor.exe --no-browser` 可手动打开命令行中显示的地址。
+运行 `.\dist\CodexQuotaBoard.exe --no-browser` 可手动打开命令行中显示的地址。
 
 </details>
 
 ## 参与项目
 
-欢迎用中文或英文[报告问题](https://github.com/Tegasus9/EasyCodexMonitor/issues/new?template=bug.yml)、[提出建议](https://github.com/Tegasus9/EasyCodexMonitor/issues/new?template=idea.yml)或[贡献代码](.github/CONTRIBUTING.md)。分享截图前请遮盖个人信息。
+欢迎用中文或英文[报告问题](https://github.com/Tegasus9/CodexQuotaBoard/issues/new?template=bug.yml)、[提出建议](https://github.com/Tegasus9/CodexQuotaBoard/issues/new?template=idea.yml)或[贡献代码](.github/CONTRIBUTING.md)。分享截图前请遮盖个人信息。
 
 本项目采用 [GNU GPL 第 3 版](LICENSE)（`GPL-3.0-only`）。

@@ -1,6 +1,6 @@
-# 参与 EasyCodexMonitor · Contributing
+# 参与 CodexQuotaBoard · Contributing
 
-[简体中文](../README.md) · [English](../README.en.md) · [Issues](https://github.com/Tegasus9/EasyCodexMonitor/issues)
+[简体中文](../README.md) · [English](../README.en.md) · [Issues](https://github.com/Tegasus9/CodexQuotaBoard/issues)
 
 ## 提交改进
 
@@ -26,7 +26,7 @@ Windows x64 · [Go 1.23+](https://go.dev/dl/) · [Codex CLI](https://developers.
 go test ./...
 go vet ./...
 go generate .
-go build -trimpath -buildvcs=false -ldflags="-s -w" -o dist/EasyCodexMonitor.exe .
+go build -trimpath -buildvcs=false -ldflags="-s -w" -o dist/CodexQuotaBoard.exe .
 ```
 
 | 位置 · Files | 用途 · Purpose |

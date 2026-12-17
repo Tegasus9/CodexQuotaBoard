@@ -1,3 +1,3 @@
-module github.com/Tegasus9/EasyCodexMonitor
+module github.com/Tegasus9/CodexQuotaBoard
 
 go 1.23

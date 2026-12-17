@@ -175,7 +175,7 @@ func (s appServer) call(id int, method string, params any, result any) error {
 
 func (s appServer) read(b *balance, book accountBook) error {
 	params := map[string]any{"clientInfo": map[string]string{
-		"name": "easy_codex_monitor", "title": "EasyCodexMonitor", "version": "1.3.0",
+		"name": "codex_quota_board", "title": "CodexQuotaBoard", "version": "1.4.0",
 	}}
 	if err := s.call(1, "initialize", params, nil); err != nil {
 		return err

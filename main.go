@@ -1,6 +1,6 @@
 package main
 
-//go:generate go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --icon web/mark.png --product-name EasyCodexMonitor --file-version 1.3.0 --product-version 1.3.0
+//go:generate go run github.com/tc-hib/go-winres@v0.3.3 simply --arch amd64 --icon web/mark.png --product-name CodexQuotaBoard --file-version 1.4.0 --product-version 1.4.0
 
 import (
 	"bufio"
@@ -28,12 +28,35 @@ func main() {
 	}
 }
 
+// Reuse existing CLI homes in place. Moving a home can invalidate its
+// credential-store association. Fresh installations use the new name.
+func accountRoot(local string) (string, error) {
+	for _, name := range []string{"CodexQuotaBoard", "EasyCodexMonitor"} {
+		root := filepath.Join(local, name, "accounts")
+		info, err := os.Stat(root)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		if !info.IsDir() {
+			return "", fmt.Errorf("账号路径不是目录 / Not an account directory: %s", root)
+		}
+		return root, nil
+	}
+	return filepath.Join(local, "CodexQuotaBoard", "accounts"), nil
+}
+
 func run(noBrowser bool) error {
 	local := os.Getenv("LOCALAPPDATA")
 	if local == "" {
 		return errors.New("无法定位本地应用数据目录 / LOCALAPPDATA is missing")
 	}
-	root := filepath.Join(local, "EasyCodexMonitor", "accounts")
+	root, err := accountRoot(local)
+	if err != nil {
+		return err
+	}
 	listener, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		return err
@@ -52,7 +75,7 @@ func run(noBrowser bool) error {
 		<-ctx.Done()
 		server.Close()
 	}()
-	fmt.Printf("\n  EasyCodexMonitor\n  %s\n\n", url)
+	fmt.Printf("\n  CodexQuotaBoard\n  %s\n\n", url)
 	if !noBrowser {
 		go func() {
 			launcher := filepath.Join(os.Getenv("SystemRoot"), "System32", "rundll32.exe")

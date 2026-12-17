@@ -1,17 +1,17 @@
 <p align="center">
-  <img width="100%" src="docs/hero-en.png" alt="EasyCodexMonitor · Multi-account Codex quota monitor for Windows">
+  <img width="100%" src="docs/hero-en.png" alt="CodexQuotaBoard · Multi-account Codex quota monitor for Windows">
 </p>
 <p align="center">
-  <a href="https://github.com/Tegasus9/EasyCodexMonitor/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Tegasus9/EasyCodexMonitor?label=Release&amp;color=5366DB"></a>
-  <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/Tegasus9/EasyCodexMonitor?label=Go&amp;color=087E98"></a>
+  <a href="https://github.com/Tegasus9/CodexQuotaBoard/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Tegasus9/CodexQuotaBoard?label=Release&amp;color=5366DB"></a>
+  <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/Tegasus9/CodexQuotaBoard?label=Go&amp;color=087E98"></a>
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-058574"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/Tegasus9/EasyCodexMonitor/releases/download/v1.3.0/EasyCodexMonitor-v1.3.0.exe"><strong>Download v1.3.0 for Windows x64</strong></a>
+  <a href="https://github.com/Tegasus9/CodexQuotaBoard/releases/download/v1.4.0/CodexQuotaBoard-v1.4.0.exe"><strong>Download v1.4.0 for Windows x64</strong></a>
   &nbsp; · &nbsp;
-  <a href="https://github.com/Tegasus9/EasyCodexMonitor/releases/latest">Release notes</a>
+  <a href="https://github.com/Tegasus9/CodexQuotaBoard/releases/latest">Release notes</a>
   &nbsp; · &nbsp;
-  <a href="https://github.com/Tegasus9/EasyCodexMonitor/issues/new/choose">Report an issue</a>
+  <a href="https://github.com/Tegasus9/CodexQuotaBoard/issues/new/choose">Report an issue</a>
   &nbsp; · &nbsp;
   <a href="README.md">简体中文</a>
 </p>
@@ -26,10 +26,12 @@ The countdown under each bar updates every second. Hover over it for the exact r
 
 ## Quick start
 
+**Upgrading from EasyCodexMonitor?** Close the old console and run the new EXE. Keep the original `%LOCALAPPDATA%\EasyCodexMonitor\accounts` folder in place. CodexQuotaBoard reuses it to preserve your sign-ins, display names and hidden accounts.
+
 You'll need Windows x64 and [Codex CLI](https://developers.openai.com/codex/cli/). Quota checks require a ChatGPT login. An API key alone cannot report subscription quotas.
 
-1. Under **Assets** on the [latest release](https://github.com/Tegasus9/EasyCodexMonitor/releases/latest), download the versioned EXE (for example, `EasyCodexMonitor-v1.3.0.exe`) and double-click it. Keep the console open while you use the dashboard.
-2. If you're signed in to Codex CLI, your default account appears automatically. If prompted, type `login` in the **EasyCodexMonitor console**, press Enter and sign in through your browser.
+1. Under **Assets** on the [latest release](https://github.com/Tegasus9/CodexQuotaBoard/releases/latest), download the versioned EXE (for example, `CodexQuotaBoard-v1.4.0.exe`) and double-click it. Keep the console open while you use the dashboard.
+2. If you're signed in to Codex CLI, your default account appears automatically. If prompted, type `login` in the **CodexQuotaBoard console**, press Enter and sign in through your browser.
 3. Click **Refresh all** to update the balances. Press `Ctrl+C` in the console to stop the server.
 
 ## Add another account
@@ -49,7 +51,7 @@ Choose a distinct name for each account. Use 1–32 letters, digits, hyphens or 
 | Add an account | `login NewName` |
 | Sign back in to a saved account | `login ExistingName` |
 
-Type the command in the EasyCodexMonitor console. After signing in, click **Refresh all**.
+Type the command in the CodexQuotaBoard console. After signing in, click **Refresh all**.
 
 </details>
 
@@ -77,7 +79,7 @@ To undo this, open **Add account → Restore removed accounts** and click **Rest
 
 - **Local server.** The dashboard listens on `127.0.0.1` and picks an available port at startup. The EXE includes all web assets. Masked emails show up to four characters before the domain, for example `alex***@example.com`.
 - **Quota checks.** Codex CLI connects to the service. The monitor calls `account/rateLimits/read`, identifies the 300-minute and 10,080-minute windows and calculates how much remains. [Codex App Server](https://developers.openai.com/codex/app-server/)
-- **Account storage.** The default account uses your current CLI login. Each additional account has its own `CODEX_HOME` at `%LOCALAPPDATA%\EasyCodexMonitor\accounts\<name>`. Codex manages the credentials. [Codex authentication](https://developers.openai.com/codex/auth/)
+- **Account storage.** The default account uses your current CLI login. On a fresh installation, each additional account has its own `CODEX_HOME` at `%LOCALAPPDATA%\CodexQuotaBoard\accounts\<name>`. If both account folders exist, the new one takes precedence. Codex manages the credentials. [Codex authentication](https://developers.openai.com/codex/auth/)
 - **Account matching.** The monitor hashes the full email and workspace name reported by the CLI. The local `accounts\.monitor-accounts.json` file stores hashes, masked addresses, random identifiers, aliases and monitoring preferences. It contains no full emails, quota history or credentials. Keep this file private.
 
 ## Common questions
@@ -104,15 +106,15 @@ Install [Go 1.23 or later](https://go.dev/dl/) and run these commands from the r
 ```powershell
 go test ./...
 go generate .
-go build -trimpath -buildvcs=false -ldflags="-s -w" -o dist/EasyCodexMonitor.exe .
+go build -trimpath -buildvcs=false -ldflags="-s -w" -o dist/CodexQuotaBoard.exe .
 ```
 
-To open the URL yourself, run `.\dist\EasyCodexMonitor.exe --no-browser` and copy the address from the console.
+To open the URL yourself, run `.\dist\CodexQuotaBoard.exe --no-browser` and copy the address from the console.
 
 </details>
 
 ## Contribute
 
-[Report a bug](https://github.com/Tegasus9/EasyCodexMonitor/issues/new?template=bug.yml), [suggest an improvement](https://github.com/Tegasus9/EasyCodexMonitor/issues/new?template=idea.yml) or [contribute code](.github/CONTRIBUTING.md) in English or Chinese. Remove personal information from screenshots before sharing them.
+[Report a bug](https://github.com/Tegasus9/CodexQuotaBoard/issues/new?template=bug.yml), [suggest an improvement](https://github.com/Tegasus9/CodexQuotaBoard/issues/new?template=idea.yml) or [contribute code](.github/CONTRIBUTING.md) in English or Chinese. Remove personal information from screenshots before sharing them.
 
 Licensed under the [GNU General Public License, version 3](LICENSE) (`GPL-3.0-only`).
